@@ -1,0 +1,31 @@
+{
+  "identifier": "com.riffbox.wam.gritbox-vox",
+  "name": "PocketProd gritBox Vox",
+  "vendor": "PocketProd.",
+  "description": "Lo-fi vocal colour with preamp saturation, radio bandpass, crush toggle and slapback delay.",
+  "version": "1.0.0",
+  "apiVersion": "2.0.0",
+  "thumbnail": "",
+  "keywords": [
+    "effect",
+    "vocal",
+    "lofi",
+    "distortion",
+    "bitcrush",
+    "slapback"
+  ],
+  "isInstrument": false,
+  "website": "",
+  "hasAudioInput": true,
+  "hasAudioOutput": true,
+  "hasAutomationInput": true,
+  "hasAutomationOutput": false,
+  "hasMidiInput": false,
+  "hasMidiOutput": false,
+  "hasOscInput": false,
+  "hasOscOutput": false,
+  "hasSysexInput": false,
+  "hasSysexOutput": false,
+  "hasMpeInput": false,
+  "hasMpeOutput": false
+}

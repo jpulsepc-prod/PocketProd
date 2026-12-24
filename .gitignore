@@ -1,0 +1,13 @@
+# Dependencies
+node_modules/
+
+# Local logs and tool metadata
+.dev-server.log
+.site-id
+
+# Separate git repository (published as pocketprod-wam-registry)
+wam-registry-export/
+
+# OS files
+.DS_Store
+Thumbs.db

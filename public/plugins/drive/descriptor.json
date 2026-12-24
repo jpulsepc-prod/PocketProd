@@ -1,0 +1,29 @@
+{
+  "identifier": "com.riffbox.wam.drive",
+  "name": "PocketProd Drive",
+  "vendor": "PocketProd.",
+  "description": "Soft-clipping saturator with tone control and dry/wet mix.",
+  "version": "1.0.0",
+  "apiVersion": "2.0.0",
+  "thumbnail": "",
+  "keywords": [
+    "effect",
+    "distortion",
+    "saturation",
+    "drive"
+  ],
+  "isInstrument": false,
+  "website": "",
+  "hasAudioInput": true,
+  "hasAudioOutput": true,
+  "hasAutomationInput": true,
+  "hasAutomationOutput": false,
+  "hasMidiInput": false,
+  "hasMidiOutput": false,
+  "hasOscInput": false,
+  "hasOscOutput": false,
+  "hasSysexInput": false,
+  "hasSysexOutput": false,
+  "hasMpeInput": false,
+  "hasMpeOutput": false
+}
