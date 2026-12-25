@@ -577,6 +577,17 @@ export default class PocketProdMoonTunePlugin extends WebAudioModule {
       tagline: 'Lock the voice to a scale with a live pitch ring, orbiting note indicators and central deviation needle.',
       variant: 'obsidian',
       accent: ACCENT,
+      presetId: DESCRIPTOR.identifier,
+      presets: [
+        { name: 'Hard Melodic Trap (0ms)', values: { root: 0, scale: 2, retune: 0, stabilizer: 0.97, humanize: 0, formant: 0, doubler: 0.12 } },
+        { name: 'Natural Emo Rap', values: { root: 0, scale: 2, retune: 38, stabilizer: 0.42, humanize: 0.28, formant: -0.5, doubler: 0.2 } },
+        { name: 'Clean Pop Polish', values: { root: 0, scale: 1, retune: 14, stabilizer: 0.72, humanize: 0.08, formant: 0.5, doubler: 0.22 } },
+        { name: 'Pop Radio Glide', values: { root: 0, scale: 1, retune: 9, stabilizer: 0.8, humanize: 0.05, formant: 0.8, doubler: 0.28 } },
+        { name: 'Drill Hard Tune', values: { root: 0, scale: 2, retune: 0, stabilizer: 1, humanize: 0, formant: -1.5, doubler: 0.1 } },
+        { name: 'RnB Smooth Tune', values: { root: 0, scale: 2, retune: 28, stabilizer: 0.55, humanize: 0.16, formant: 0.6, doubler: 0.35 } },
+        { name: 'Rage Hard Tune', values: { root: 0, scale: 2, retune: 0, stabilizer: 0.95, humanize: 0, formant: 1.6, doubler: 0.08 } },
+        { name: 'Wide Stacked Lead', values: { root: 0, scale: 2, retune: 6, stabilizer: 0.85, humanize: 0.04, formant: 0.2, doubler: 0.7 } },
+      ],
     });
     const root = face.root;
     root.style.minWidth = '0';
@@ -593,6 +604,9 @@ export default class PocketProdMoonTunePlugin extends WebAudioModule {
 
     face.body.appendChild(createSectionTitle('Root / Key'));
     const rootButtons = createButtonRow(NOTE_NAMES, curRoot, {
+      node,
+      paramId: 'root',
+      defaultIndex: 0,
       variant: 'key',
       columns: 6,
       accent: ACCENT,
@@ -607,6 +621,9 @@ export default class PocketProdMoonTunePlugin extends WebAudioModule {
 
     face.body.appendChild(createSectionTitle('Scale'));
     const scaleButtons = createButtonRow(SCALE_NAMES, curScale, {
+      node,
+      paramId: 'scale',
+      defaultIndex: 2,
       variant: 'pill',
       columns: 4,
       accent: ACCENT,

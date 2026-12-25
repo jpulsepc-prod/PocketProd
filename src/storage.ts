@@ -744,12 +744,12 @@ export async function compressCover(file: File): Promise<string> {
 }
 
 const COVER_PALETTES: [string, string, string][] = [
-  ['#ff6a4d', '#7d2a5e', '#1b1d27'],
-  ['#4dd8b4', '#1f5a78', '#131b24'],
-  ['#7aa7ff', '#46398f', '#141826'],
-  ['#ffb454', '#bd3f5b', '#1d1822'],
-  ['#b08cff', '#3d3a8c', '#151726'],
-  ['#ff86a8', '#74306a', '#1b1824'],
+  ['#ff9a2e', '#8a4a12', '#1b1f22'],
+  ['#4ade80', '#1f5a3a', '#141a18'],
+  ['#ffb020', '#8a5a12', '#1b1a16'],
+  ['#ffb259', '#7a3a1a', '#1c1a18'],
+  ['#6be89a', '#2a5a4a', '#141a1c'],
+  ['#ff7a3d', '#7a2a1a', '#1c1715'],
 ];
 
 /** Deterministic abstract cover art for projects and albums without a custom cover. */

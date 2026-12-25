@@ -673,10 +673,111 @@ export default class PocketProdMadEq4Plugin extends WebAudioModule {
       borderless: true,
       screws: false,
       brand: 'PocketProd · Spectral EQ',
+      presetId: DESCRIPTOR.identifier,
+      presets: [
+        {
+          name: 'Vocal Air & Presence',
+          values: {
+            out: 0.5,
+            b0Freq: 85, b0Gain: 0, b0Q: 0.7, b0Type: 3, b0On: 1,
+            b1Freq: 300, b1Gain: -2, b1Q: 1.2, b1Type: 0, b1On: 1,
+            b2Freq: 2800, b2Gain: 2.5, b2Q: 0.9, b2Type: 0, b2On: 1,
+            b3Freq: 11000, b3Gain: 4.5, b3Q: 0.7, b3Type: 2, b3On: 1,
+            b4Freq: 6500, b4Gain: -2.5, b4Q: 2, b4Type: 0, b4Dyn: 1, b4Thresh: -32, b4On: 1,
+          },
+        },
+        {
+          name: 'Mud Cut 300Hz',
+          values: {
+            out: 0,
+            b0Freq: 32, b0Gain: 0, b0Q: 0.7, b0Type: 3, b0On: 1,
+            b1Freq: 300, b1Gain: -5.5, b1Q: 1.4, b1Type: 0, b1On: 1,
+            b2Freq: 900, b2Gain: 0.5, b2Q: 1, b2Type: 0, b2On: 1,
+            b3Freq: 8000, b3Gain: 1.5, b3Q: 0.7, b3Type: 2, b3On: 1,
+          },
+        },
+        {
+          name: '808 Sub Sculpt',
+          values: {
+            out: 0.5,
+            b0Freq: 26, b0Gain: 0, b0Q: 0.7, b0Type: 3, b0On: 1,
+            b1Freq: 52, b1Gain: 5, b1Q: 1.2, b1Type: 0, b1On: 1,
+            b2Freq: 180, b2Gain: -2.5, b2Q: 1.2, b2Type: 0, b2On: 1,
+            b3Freq: 2500, b3Gain: 2, b3Q: 1, b3Type: 0, b3On: 1,
+          },
+        },
+        {
+          name: 'De-Harsh',
+          values: {
+            out: 0,
+            b0Freq: 85, b0Gain: 0, b0Q: 0.7, b0Type: 3, b0On: 1,
+            b1Freq: 320, b1Gain: -1, b1Q: 1.2, b1Type: 0, b1On: 1,
+            b2Freq: 3800, b2Gain: -4.5, b2Q: 1.8, b2Type: 0, b2Dyn: 1, b2Thresh: -34, b2On: 1,
+            b3Freq: 7200, b3Gain: -2.5, b3Q: 2.2, b3Type: 0, b3Dyn: 1, b3Thresh: -36, b3On: 1,
+            b4Freq: 12500, b4Gain: 2, b4Q: 0.7, b4Type: 2, b4On: 1,
+          },
+        },
+        {
+          name: 'Drum Punch',
+          values: {
+            out: 1.5,
+            b0Freq: 30, b0Gain: 0, b0Q: 0.7, b0Type: 3, b0On: 1,
+            b1Freq: 75, b1Gain: 3.5, b1Q: 0.8, b1Type: 1, b1On: 1,
+            b2Freq: 380, b2Gain: -3.5, b2Q: 1.4, b2Type: 0, b2On: 1,
+            b3Freq: 4500, b3Gain: 2.5, b3Q: 1.2, b3Type: 0, b3On: 1,
+            b4Freq: 9000, b4Gain: 2.5, b4Q: 0.7, b4Type: 2, b4On: 1,
+          },
+        },
+        {
+          name: 'Warm Low End',
+          values: {
+            out: 0,
+            b0Freq: 30, b0Gain: 0, b0Q: 0.7, b0Type: 3, b0On: 1,
+            b1Freq: 95, b1Gain: 2.5, b1Q: 0.7, b1Type: 1, b1On: 1,
+            b2Freq: 240, b2Gain: -1.5, b2Q: 1, b2Type: 0, b2On: 1,
+            b3Freq: 900, b3Gain: -1, b3Q: 1, b3Type: 0, b3On: 1,
+            b4Freq: 9000, b4Gain: 1.5, b4Q: 0.7, b4Type: 2, b4On: 1,
+          },
+        },
+        {
+          name: 'Broadcast Voice',
+          values: {
+            out: 2,
+            b0Freq: 95, b0Gain: 0, b0Q: 0.7, b0Type: 3, b0On: 1,
+            b1Freq: 200, b1Gain: -3, b1Q: 1.1, b1Type: 0, b1On: 1,
+            b2Freq: 1300, b2Gain: 1.5, b2Q: 1, b2Type: 0, b2On: 1,
+            b3Freq: 7000, b3Gain: 2.5, b3Q: 0.7, b3Type: 2, b3On: 1,
+            b4Freq: 4200, b4Gain: -3, b4Q: 2, b4Type: 0, b4Dyn: 1, b4Thresh: -30, b4On: 1,
+            b5Freq: 7800, b5Gain: -4, b5Q: 2.2, b5Type: 0, b5Dyn: 1, b5Thresh: -34, b5On: 1,
+          },
+        },
+        {
+          name: 'Clean Low Cut',
+          values: {
+            out: 0,
+            b0Freq: 100, b0Gain: 0, b0Q: 0.7, b0Type: 3, b0On: 1,
+            b1Freq: 250, b1Gain: -1, b1Q: 1.2, b1Type: 0, b1On: 1,
+            b2Freq: 12000, b2Gain: 1.5, b2Q: 0.7, b2Type: 2, b2On: 1,
+          },
+        },
+      ],
     });
     const root = face.root;
     root.classList.add('pp-mad-root');
     root.style.minWidth = '0';
+    // Detached helper knobs register every band parameter with the preset bar; editing stays on the canvas.
+    const bandKnobs = new Map();
+    for (let i = 0; i < 8; i++) {
+      for (const key of ['Freq', 'Gain', 'Q', 'Type', 'Dyn', 'Thresh', 'On']) {
+        const id = `b${i}${key}`;
+        const info = infos.get(id);
+        if (!info) continue;
+        bandKnobs.set(
+          id,
+          createKnob(node, info, initial(id), { accent: ACCENT, label: `Band ${i + 1} ${key}`, showLabel: false, showValue: false }),
+        );
+      }
+    }
 
     const topline = document.createElement('div');
     topline.className = 'pp-mad-topline';
@@ -1387,6 +1488,8 @@ export default class PocketProdMadEq4Plugin extends WebAudioModule {
       if (!Number.isFinite(value)) return;
       if (!info) return;
       if (data.normalized) value = info.minValue + value * (info.maxValue - info.minValue);
+      const bandKnob = bandKnobs.get(data.id);
+      if (bandKnob) bandKnob.setFromCode(value);
       if (data.id === 'out') {
         outKnob.setFromCode(value);
         return;

@@ -249,6 +249,17 @@ export default class PocketProdEq4Plugin extends WebAudioModule {
       accent: ACCENT,
       variant: 'black',
       screws: true,
+      presetId: DESCRIPTOR.identifier,
+      presets: [
+        { name: 'Vocal Clarity', values: { hpFreq: 85, lowFreq: 120, lowGain: -1.5, lowQ: 0.9, lmFreq: 320, lmGain: -2, lmQ: 1.4, hmFreq: 3200, hmGain: 2.5, hmQ: 1.6, highFreq: 10000, highGain: 3.5, highQ: 0.8 } },
+        { name: 'Warm Low End', values: { hpFreq: 25, lowFreq: 110, lowGain: 3, lowQ: 0.7, lmFreq: 450, lmGain: 1.5, lmQ: 1.1, hmFreq: 2000, hmGain: -2, hmQ: 1.2, highFreq: 6000, highGain: -1.5, highQ: 0.9 } },
+        { name: 'Drum Punch', values: { hpFreq: 30, lowFreq: 70, lowGain: 4.5, lowQ: 1.2, lmFreq: 300, lmGain: -3.5, lmQ: 1.6, hmFreq: 3500, hmGain: 2.5, hmQ: 1.4, highFreq: 8000, highGain: 1.5, highQ: 0.9 } },
+        { name: 'Broadcast Voice', values: { hpFreq: 100, lowFreq: 180, lowGain: -2.5, lowQ: 1.1, lmFreq: 1300, lmGain: 1.5, lmQ: 1, hmFreq: 3900, hmGain: -3, hmQ: 2, highFreq: 7500, highGain: 2.5, highQ: 0.8 } },
+        { name: 'Air & Sheen', values: { hpFreq: 70, lowFreq: 160, lowGain: -1, lowQ: 1, lmFreq: 250, lmGain: -1, lmQ: 1, hmFreq: 5000, hmGain: 2, hmQ: 0.9, highFreq: 12500, highGain: 5, highQ: 0.7 } },
+        { name: 'Mud Cut 300Hz', values: { hpFreq: 35, lowFreq: 300, lowGain: -5.5, lowQ: 1.4, lmFreq: 900, lmGain: 0.5, lmQ: 1, hmFreq: 8000, hmGain: 1.5, hmQ: 0.8, highFreq: 12000, highGain: 1, highQ: 0.7 } },
+        { name: '808 Sub Sculpt', values: { hpFreq: 24, lowFreq: 52, lowGain: 5, lowQ: 1.2, lmFreq: 180, lmGain: -2.5, lmQ: 1.2, hmFreq: 2500, hmGain: 2, hmQ: 1, highFreq: 9000, highGain: 1, highQ: 0.7 } },
+        { name: 'De-Harsh', values: { hpFreq: 85, lowFreq: 150, lowGain: -1, lowQ: 1, lmFreq: 320, lmGain: -1.5, lmQ: 1.2, hmFreq: 3600, hmGain: -4.5, hmQ: 1.8, highFreq: 7400, highGain: -2.5, highQ: 2.2 } },
+      ],
     });
     const root = plate.root;
     const body = plate.body;

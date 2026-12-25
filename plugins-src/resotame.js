@@ -400,6 +400,18 @@ export default class PocketProdResotamePlugin extends WebAudioModule {
       variant: 'purple',
       accent: ACCENT,
       brand: 'PocketProd · Dynamic Resonance',
+      presetId: DESCRIPTOR.identifier,
+      presets: [
+        { name: 'Gentle De-Harsh', values: { depth: 0.35, sharpness: 0.45, selectivity: 0.4 } },
+        { name: 'Vocal Tame', values: { depth: 0.55, sharpness: 0.6, selectivity: 0.65 } },
+        { name: 'Cymbal Control', values: { depth: 0.7, sharpness: 0.75, selectivity: 0.75 } },
+        { name: 'Surgical Cut', values: { depth: 0.9, sharpness: 0.85, selectivity: 0.9 } },
+        { name: 'Broad Smooth', values: { depth: 0.8, sharpness: 0.25, selectivity: 0.2 } },
+        { name: 'De-Harsh', values: { depth: 0.5, sharpness: 0.55, selectivity: 0.55 } },
+        { name: 'Drum Harsh Control', values: { depth: 0.62, sharpness: 0.68, selectivity: 0.6 } },
+        { name: 'Harsh Guitar Tame', values: { depth: 0.6, sharpness: 0.5, selectivity: 0.45 } },
+        { name: 'Podcast De-Ess', values: { depth: 0.58, sharpness: 0.7, selectivity: 0.72 } },
+      ],
     });
     const root = face.root;
     root.classList.add('pp-reso-root');

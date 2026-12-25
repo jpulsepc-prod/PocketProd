@@ -340,6 +340,17 @@ export default class PocketProdEchoTapeBoyPlugin extends WebAudioModule {
       accent: '#e0b45c',
       variant: 'console',
       screws: true,
+      presetId: DESCRIPTOR.identifier,
+      presets: [
+        { name: '1/4 Slap Throw', values: { bpm: 120, division: 3, feedback: 0.16, saturation: 0.25, wow: 0.1, flutter: 0.06, lofi: 0, pingpong: 0, mix: 0.3 } },
+        { name: 'Dark Tape Ping-Pong', values: { bpm: 120, division: 3, feedback: 0.55, saturation: 0.6, wow: 0.42, flutter: 0.3, lofi: 1, pingpong: 1, mix: 0.38 } },
+        { name: 'Slapback', values: { bpm: 120, division: 0, feedback: 0.12, saturation: 0.2, wow: 0.08, flutter: 0.06, lofi: 0, pingpong: 0, mix: 0.28 } },
+        { name: 'Ping-Pong 1/8', values: { bpm: 120, division: 1, feedback: 0.45, saturation: 0.3, wow: 0.15, flutter: 0.1, lofi: 0, pingpong: 1, mix: 0.38 } },
+        { name: 'Warm Quarter', values: { bpm: 120, division: 3, feedback: 0.38, saturation: 0.45, wow: 0.38, flutter: 0.22, lofi: 1, pingpong: 1, mix: 0.35 } },
+        { name: 'Dub Throw', values: { bpm: 120, division: 5, feedback: 0.82, saturation: 0.65, wow: 0.5, flutter: 0.35, lofi: 1, pingpong: 1, mix: 0.5 } },
+        { name: 'Dotted Dream', values: { bpm: 120, division: 4, feedback: 0.6, saturation: 0.55, wow: 0.65, flutter: 0.4, lofi: 1, pingpong: 1, mix: 0.4 } },
+        { name: 'Lo-Fi Echo', values: { bpm: 110, division: 2, feedback: 0.4, saturation: 0.7, wow: 0.55, flutter: 0.45, lofi: 1, pingpong: 0, mix: 0.34 } },
+      ],
     });
     const root = plate.root;
     const body = plate.body;
@@ -383,6 +394,9 @@ export default class PocketProdEchoTapeBoyPlugin extends WebAudioModule {
       variant: 'key',
       columns: 4,
       ariaLabel: 'Delay note division',
+      node,
+      paramId: 'division',
+      defaultIndex: Math.round(infos.get('division')?.defaultValue ?? 3),
       onChange: (index) => {
         curDiv = index;
         send('division', index);
@@ -395,6 +409,9 @@ export default class PocketProdEchoTapeBoyPlugin extends WebAudioModule {
     const lofiSwitch = createSwitch('Tape Character', ['Hi-Fi', 'Lo-Fi'], curLofi, {
       accent: '#e0b45c',
       ariaLabel: 'Lo-Fi filter',
+      node,
+      paramId: 'lofi',
+      defaultIndex: Math.round(infos.get('lofi')?.defaultValue ?? 0),
       onChange: (index) => {
         curLofi = index;
         send('lofi', index);
@@ -403,6 +420,9 @@ export default class PocketProdEchoTapeBoyPlugin extends WebAudioModule {
     const pingSwitch = createSwitch('Echo Routing', ['Stereo', 'Ping-Pong'], curPing, {
       accent: '#9fd3b4',
       ariaLabel: 'Echo routing',
+      node,
+      paramId: 'pingpong',
+      defaultIndex: Math.round(infos.get('pingpong')?.defaultValue ?? 1),
       onChange: (index) => {
         curPing = index;
         send('pingpong', index);

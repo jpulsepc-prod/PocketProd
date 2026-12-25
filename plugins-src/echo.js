@@ -3,7 +3,7 @@
  * Source for /plugins/echo/index.js. Bundled with @webaudiomodules/sdk by scripts/build-plugins.mjs.
  */
 import { WebAudioModule, WamNode, addFunctionModule } from '@webaudiomodules/sdk';
-import { buildPluginGui } from './gui-kit.js';
+import { createFaceplate, createGrid, createKnob } from '../src/audio/wamGuiKit.ts';
 
 const DESCRIPTOR = {
   identifier: 'com.riffbox.wam.echo',
@@ -170,11 +170,55 @@ export default class RiffboxEchoPlugin extends WebAudioModule {
   }
 
   async createGui() {
-    return buildPluginGui(this, {
+    const node = this.audioNode;
+    let infoMap = {};
+    let values = {};
+    try {
+      const [rawInfo, rawValues] = await Promise.all([node.getParameterInfo(), node.getParameterValues(false)]);
+      infoMap = rawInfo || {};
+      values = rawValues || {};
+    } catch (err) {
+      console.warn('Echo GUI could not read parameters', err);
+    }
+    const infos = new Map();
+    for (const info of Object.values(infoMap)) {
+      if (!info || typeof info !== 'object') continue;
+      const id = typeof info.id === 'string' && info.id ? info.id : '';
+      if (id) infos.set(id, { ...info, id });
+    }
+    const initial = (id) => {
+      const v = values[id]?.value;
+      return Number.isFinite(v) ? v : infos.get(id)?.defaultValue ?? 0;
+    };
+
+    const face = createFaceplate({
       title: 'Echo',
-      accent: '#5ce1b9',
+      subtitle: 'TAPE FEEDBACK',
       tagline: 'Tempo-friendly repeats. Raise Mix to hear the echo.',
+      accent: '#5ce1b9',
+      variant: 'obsidian',
+      presetId: DESCRIPTOR.identifier,
+      presets: [
+        { name: 'Slapback', values: { time: 0.09, feedback: 0.12, tone: 0.72, mix: 0.28 } },
+        { name: 'Quarter Echo', values: { time: 0.28, feedback: 0.4, tone: 0.55, mix: 0.32 } },
+        { name: 'Dub Repeat', values: { time: 0.45, feedback: 0.72, tone: 0.4, mix: 0.4 } },
+        { name: 'Long Tail', values: { time: 0.8, feedback: 0.82, tone: 0.34, mix: 0.35 } },
+        { name: 'Tape Delay', values: { time: 0.375, feedback: 0.45, tone: 0.42, mix: 0.3 } },
+        { name: 'Dotted Echo', values: { time: 0.42, feedback: 0.5, tone: 0.6, mix: 0.33 } },
+        { name: 'Vox Throw', values: { time: 0.15, feedback: 0.25, tone: 0.6, mix: 0.22 } },
+        { name: 'Ambient Wash', values: { time: 0.6, feedback: 0.85, tone: 0.3, mix: 0.45 } },
+        { name: 'Lo-Fi Echo', values: { time: 0.33, feedback: 0.55, tone: 0.22, mix: 0.34 } },
+      ],
     });
+    const grid = createGrid(2, { gap: '8px', narrowCols: 1 });
+    for (const id of ['time', 'feedback', 'tone', 'mix']) {
+      const info = infos.get(id);
+      if (!info) continue;
+      const knob = createKnob(node, info, initial(id), { accent: '#5ce1b9', size: 64, cap: 'obsidian' });
+      grid.appendChild(knob.el);
+    }
+    face.body.appendChild(grid);
+    return face.root;
   }
 
   destroyGui(gui) {

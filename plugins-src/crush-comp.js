@@ -307,6 +307,16 @@ export default class PocketProdCrushCompPlugin extends WebAudioModule {
       accent: ACCENT,
       variant: 'black',
       screws: true,
+      presetId: DESCRIPTOR.identifier,
+      presets: [
+        { name: 'Gentle Glue', values: { splitLow: 180, splitHigh: 2800, upward: 0.32, downward: 0.42, threshold: -20, inputGain: 1, outputGain: 1.1, mix: 1 } },
+        { name: 'OTT Pump', values: { splitLow: 160, splitHigh: 3200, upward: 0.78, downward: 0.85, threshold: -30, inputGain: 1.25, outputGain: 0.95, mix: 1 } },
+        { name: 'Vocal Polish', values: { splitLow: 110, splitHigh: 5200, upward: 0.4, downward: 0.5, threshold: -22, inputGain: 1.15, outputGain: 1, mix: 0.85 } },
+        { name: 'Master Smash', values: { splitLow: 140, splitHigh: 3600, upward: 0.9, downward: 0.95, threshold: -36, inputGain: 1.5, outputGain: 0.9, mix: 1 } },
+        { name: 'EDM Multiband', values: { splitLow: 120, splitHigh: 4200, upward: 0.7, downward: 0.75, threshold: -28, inputGain: 1.35, outputGain: 0.95, mix: 1 } },
+        { name: 'Dubstep Growl', values: { splitLow: 260, splitHigh: 2600, upward: 0.55, downward: 0.9, threshold: -32, inputGain: 1.6, outputGain: 0.85, mix: 0.9 } },
+        { name: 'Lo-Fi Crush', values: { splitLow: 300, splitHigh: 1800, upward: 0.85, downward: 0.65, threshold: -34, inputGain: 1.8, outputGain: 0.9, mix: 0.8 } },
+      ],
     });
     const root = plate.root;
     const body = plate.body;

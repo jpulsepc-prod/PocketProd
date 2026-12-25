@@ -261,6 +261,16 @@ export default class PocketProdVoxfrontPlugin extends WebAudioModule {
       tagline: 'Clean dark-slate console strip with dual vertical faders and a center attenuation meter.',
       variant: 'slate',
       accent: ACCENT,
+      presetId: DESCRIPTOR.identifier,
+      presets: [
+        { name: 'Broadcast Voice', values: { gate: 0.35, comp: 0.45, gain: 12 } },
+        { name: 'Tight Podcast', values: { gate: 0.55, comp: 0.65, gain: 10 } },
+        { name: 'Soft Ballad', values: { gate: 0.2, comp: 0.3, gain: 6 } },
+        { name: 'Loud Lead', values: { gate: 0.4, comp: 0.8, gain: 14 } },
+        { name: 'Room Noise Clean', values: { gate: 0.7, comp: 0.4, gain: 9 } },
+        { name: 'Smooth Lead Vocal', values: { gate: 0.3, comp: 0.55, gain: 11 } },
+        { name: 'Rap Vocal Control', values: { gate: 0.45, comp: 0.82, gain: 15 } },
+      ],
     });
     const root = face.root;
     root.style.minWidth = '0';

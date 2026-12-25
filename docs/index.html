@@ -6,9 +6,12 @@
     <title>PocketProd. — Download the Pocket Studio</title>
     <meta
       name="description"
-      content="PocketProd. is a pocket-sized music studio with 43+ built-in WAM 2.0 plugins, a 10-slot mixer and a 16-pad sampler. Download the latest Android APK or use the offline PWA."
+      content="PocketProd. is a pocket-sized music studio with 43+ built-in WAM 2.0 plugins, a 10-slot mixer and a 16-pad sampler. Download the Android APK or install on iPhone and iPad from Safari."
     />
-    <meta name="theme-color" content="#0B0C10" />
+    <meta name="theme-color" content="#1F2326" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="PocketProd." />
     <meta property="og:title" content="PocketProd. — Pocket Studio" />
     <meta
       property="og:description"
@@ -1330,6 +1333,717 @@
           transition-duration: 0.001ms !important;
         }
       }
+      /* ---------- FL Studio skin: dark slate, tangerine and mint ---------- */
+      :root {
+        --bg: #1F2326;
+        --bg-elev: #282D32;
+        --card: #282D32;
+        --card-2: #32383E;
+        --line: #111315;
+        --line-strong: #3A4147;
+        --text: #E3E8EC;
+        --muted: #9AA5AE;
+        --dim: #7B868E;
+        --cyan: #FF8800;
+        --cyan-bright: #FFB259;
+        --cyan-deep: #D96F00;
+        --violet: #FF8800;
+        --pink: #4ADE80;
+        --green: #4ADE80;
+        --amber: #FFC83D;
+        --fl-orange: #FF8800;
+        --fl-orange-light: #FFB259;
+        --fl-orange-deep: #D96F00;
+        --fl-lime: #4ADE80;
+        --fl-panel: #282D32;
+        --fl-raised: #32383E;
+        --fl-sunken: #15181A;
+        --fl-border: #111315;
+        --fl-text: #E3E8EC;
+        --fl-muted: #9AA5AE;
+      }
+
+      body {
+        background: var(--bg);
+      }
+
+      body::before {
+        background:
+          radial-gradient(900px 520px at 50% -160px, rgba(255, 136, 0, 0.14), transparent 70%),
+          radial-gradient(720px 480px at 88% 10%, rgba(74, 222, 128, 0.07), transparent 70%),
+          radial-gradient(820px 600px at 4% 86%, rgba(255, 136, 0, 0.05), transparent 70%),
+          var(--bg);
+      }
+
+      body::after {
+        background-image:
+          linear-gradient(rgba(255, 255, 255, 0.024) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(255, 255, 255, 0.024) 1px, transparent 1px);
+        background-size: 44px 44px;
+      }
+
+      ::selection {
+        background: rgba(255, 136, 0, 0.35);
+        color: #fff;
+      }
+
+      a:focus-visible,
+      button:focus-visible,
+      summary:focus-visible {
+        outline-color: var(--fl-orange);
+      }
+
+      /* ---------- Header ---------- */
+      .site-header {
+        background: linear-gradient(180deg, #343B41 0%, #2A2F34 100%);
+        border-bottom: 1px solid var(--fl-border);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 2px 8px rgba(0, 0, 0, 0.4);
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+      }
+
+      .site-header::after {
+        content: '';
+        display: block;
+        height: 2px;
+        background: linear-gradient(90deg, var(--fl-orange) 0%, rgba(255, 136, 0, 0.35) 18%, transparent 46%, rgba(74, 222, 128, 0.35) 82%, var(--fl-lime) 100%);
+        opacity: 0.85;
+      }
+
+      .brand img {
+        border-radius: 6px;
+        box-shadow: 0 0 0 1px #111315, 0 0 16px rgba(255, 136, 0, 0.3);
+      }
+
+      .brand .dot,
+      .footer-brand .dot {
+        color: var(--fl-orange);
+      }
+
+      .nav a {
+        border-radius: 3px;
+        border: 1px solid transparent;
+        color: var(--fl-muted);
+      }
+
+      .nav a:hover {
+        color: var(--fl-text);
+        background: #32383E;
+        border-color: #111315;
+      }
+
+      .nav .nav-gh {
+        border: 1px solid var(--fl-border);
+        border-radius: 3px;
+        background: linear-gradient(180deg, #3E464D 0%, #32383E 50%, #2A2F34 100%);
+        color: var(--fl-text);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 1px 2px rgba(0, 0, 0, 0.4);
+      }
+
+      .nav .nav-gh:hover {
+        border-color: var(--fl-orange);
+        background: linear-gradient(180deg, #FFA033 0%, #FF8800 55%, #E07400 100%);
+        color: #1B1205;
+      }
+
+      /* ---------- Buttons ---------- */
+      .btn {
+        border-radius: 3px;
+        border: 1px solid var(--fl-border);
+        background: linear-gradient(180deg, #3E464D 0%, #32383E 50%, #2A2F34 100%);
+        color: var(--fl-text);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 2px 4px rgba(0, 0, 0, 0.4);
+        font-weight: 600;
+        letter-spacing: 0;
+      }
+
+      .btn--lg {
+        border-radius: 4px;
+      }
+
+      .btn--sm {
+        border-radius: 3px;
+      }
+
+      .btn--glow,
+      .btn--primary {
+        color: #1B1205;
+        background: linear-gradient(180deg, #FFA033 0%, #FF8800 55%, #E07400 100%);
+        border-color: var(--fl-border);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 6px 18px -8px rgba(255, 136, 0, 0.7);
+      }
+
+      .btn--glow:hover,
+      .btn--primary:hover {
+        transform: translateY(-1px);
+        filter: brightness(1.06);
+      }
+
+      .hero-cta .btn--glow {
+        animation: glowPulse 3.2s ease-in-out infinite;
+      }
+
+      /* ---------- Hero ---------- */
+      .hero-eyebrow {
+        border-radius: 999px;
+        border: 1px solid var(--fl-border);
+        background: #15181A;
+        color: var(--fl-orange-light);
+        box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.55);
+      }
+
+      .pulse-dot {
+        background: var(--fl-lime);
+        box-shadow: 0 0 10px var(--fl-lime);
+        animation: ping 2.4s ease-out infinite;
+      }
+
+      @keyframes ping {
+        0% {
+          box-shadow: 0 0 0 0 rgba(74, 222, 128, 0.65);
+        }
+        70%,
+        100% {
+          box-shadow: 0 0 0 9px rgba(74, 222, 128, 0);
+        }
+      }
+
+      @keyframes glowPulse {
+        0%,
+        100% {
+          box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 6px 22px -8px rgba(255, 136, 0, 0.65);
+        }
+        50% {
+          box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 10px 30px -8px rgba(255, 136, 0, 0.9);
+        }
+      }
+
+      .hero-logo {
+        border-radius: 16px;
+        border: 1px solid var(--fl-border);
+        box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 20px 54px -16px rgba(255, 136, 0, 0.5);
+      }
+
+      .hero h1 {
+        color: var(--fl-text);
+      }
+
+      .hero h1 .dot {
+        color: var(--fl-orange);
+        text-shadow: 0 0 28px rgba(255, 136, 0, 0.65);
+      }
+
+      .hero-lede {
+        color: var(--fl-muted);
+      }
+
+      .hero-meta .meta-accent {
+        color: var(--fl-orange-light);
+      }
+
+      .hero-stats {
+        border-top: 1px solid var(--fl-border);
+      }
+
+      .stat {
+        border-radius: 3px;
+        border: 1px solid var(--fl-border);
+        background: linear-gradient(180deg, #2E3439 0%, #23272B 100%);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 1px 2px rgba(0, 0, 0, 0.35);
+        padding: 12px 14px;
+      }
+
+      .stat strong {
+        color: var(--fl-text);
+      }
+
+      .stat strong em {
+        color: var(--fl-orange);
+      }
+
+      .stat span {
+        color: var(--fl-dim);
+      }
+
+      /* ---------- Sections ---------- */
+      .eyebrow {
+        color: var(--fl-orange-light);
+      }
+
+      .section-head h2 {
+        color: var(--fl-text);
+      }
+
+      .link-arrow {
+        color: var(--fl-orange-light);
+      }
+
+      /* ---------- Latest release card ---------- */
+      .latest-card {
+        border-radius: 4px;
+        border: 1px solid var(--fl-border);
+        background: linear-gradient(180deg, #2E3439 0%, #23272B 46%, #282D32 100%);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 14px 34px -22px rgba(0, 0, 0, 0.9);
+      }
+
+      .latest-card::before {
+        height: 2px;
+        background: linear-gradient(90deg, transparent, var(--fl-orange), var(--fl-lime), transparent);
+      }
+
+      .latest-card::after {
+        background: radial-gradient(circle, rgba(255, 136, 0, 0.14), transparent 66%);
+      }
+
+      .version-badge {
+        border-radius: 999px;
+        border: 1px solid var(--fl-border);
+        background: #15181A;
+        color: var(--fl-orange-light);
+        box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.55);
+      }
+
+      .version-badge--lg {
+        box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.55), 0 0 16px -4px rgba(255, 136, 0, 0.5);
+      }
+
+      .pill {
+        border-color: var(--fl-border);
+        background: #15181A;
+        color: var(--fl-muted);
+      }
+
+      .pill--pre {
+        color: var(--amber);
+        border-color: rgba(255, 200, 61, 0.36);
+        background: rgba(255, 200, 61, 0.1);
+      }
+
+      .pill--latest {
+        color: var(--fl-lime);
+        border-color: rgba(74, 222, 128, 0.36);
+        background: rgba(74, 222, 128, 0.1);
+      }
+
+      .latest-name {
+        color: var(--fl-text);
+      }
+
+      .latest-meta {
+        color: var(--fl-muted);
+      }
+
+      .latest-note {
+        color: var(--amber);
+      }
+
+      .latest-body {
+        border-top: 1px solid var(--fl-border);
+      }
+
+      .changelog-title {
+        color: var(--fl-dim);
+      }
+
+      /* ---------- Markdown ---------- */
+      .md {
+        color: #C9D1D8;
+      }
+
+      .md h4,
+      .md h5,
+      .md h6 {
+        color: var(--fl-text);
+      }
+
+      .md li::marker {
+        color: var(--fl-orange);
+      }
+
+      .md code {
+        color: var(--fl-orange-light);
+        background: #15181A;
+        border: 1px solid var(--fl-border);
+        border-radius: 2px;
+      }
+
+      .md pre {
+        background: #15181A;
+        border: 1px solid var(--fl-border);
+        border-radius: 3px;
+      }
+
+      .md pre code {
+        color: #C9D1D8;
+      }
+
+      .md a {
+        color: var(--fl-orange-light);
+        border-bottom: 1px dashed rgba(255, 136, 0, 0.5);
+      }
+
+      .md blockquote {
+        border-left: 3px solid var(--fl-orange);
+        border-radius: 0 3px 3px 0;
+        background: #15181A;
+        color: var(--fl-muted);
+      }
+
+      .md hr {
+        border-top: 1px solid var(--fl-border);
+      }
+
+      /* ---------- Version history ---------- */
+      .history-item {
+        border-radius: 4px;
+        border: 1px solid var(--fl-border);
+        background: linear-gradient(180deg, #2E3439 0%, #272C30 100%);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      }
+
+      .history-item:hover {
+        border-color: var(--fl-orange);
+        background: linear-gradient(180deg, #363D43 0%, #2B3035 100%);
+      }
+
+      .history-item--latest {
+        border-color: var(--fl-border);
+        box-shadow: inset 3px 0 0 var(--fl-orange), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      }
+
+      .history-date {
+        color: var(--fl-dim);
+      }
+
+      .history-name {
+        color: var(--fl-text);
+      }
+
+      .history-meta {
+        color: var(--fl-muted);
+      }
+
+      .history-notes summary {
+        color: var(--fl-orange-light);
+      }
+
+      .history-notes .md {
+        background: #15181A;
+        border: 1px solid var(--fl-border);
+        border-radius: 3px;
+      }
+
+      /* ---------- States and skeletons ---------- */
+      .state-card {
+        border-radius: 4px;
+        border: 1px dashed var(--line-strong);
+        background: #23272B;
+      }
+
+      .state-icon {
+        border-radius: 3px;
+        color: var(--fl-orange);
+        background: #15181A;
+        border: 1px solid var(--fl-border);
+        box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.55);
+      }
+
+      .state-card p {
+        color: var(--fl-muted);
+      }
+
+      .state-card code {
+        color: var(--fl-orange-light);
+        background: #15181A;
+        border: 1px solid var(--fl-border);
+        border-radius: 2px;
+      }
+
+      .skeleton-card {
+        border-radius: 4px;
+        border: 1px solid var(--fl-border);
+        background: linear-gradient(180deg, #2E3439 0%, #23272B 100%);
+      }
+
+      .skeleton-row {
+        border-radius: 4px;
+        border: 1px solid var(--fl-border);
+        background: linear-gradient(180deg, #2E3439 0%, #23272B 100%);
+      }
+
+      /* ---------- WAM registry card ---------- */
+      .wam-card {
+        border-radius: 4px;
+        border: 1px solid var(--fl-border);
+        background:
+          radial-gradient(700px 320px at 100% 0%, rgba(255, 136, 0, 0.16), transparent 70%),
+          radial-gradient(520px 280px at 0% 100%, rgba(74, 222, 128, 0.1), transparent 70%),
+          linear-gradient(180deg, #2E3439 0%, #23272B 100%);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      }
+
+      .wam-card::before {
+        height: 2px;
+        background: linear-gradient(90deg, transparent, var(--fl-orange), var(--fl-lime), transparent);
+      }
+
+      .wam-copy .eyebrow {
+        color: var(--fl-orange-light);
+      }
+
+      .wam-desc {
+        color: var(--fl-muted);
+      }
+
+      .wam-stat {
+        border-radius: 3px;
+        border: 1px solid var(--fl-border);
+        background: #15181A;
+        box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.55);
+      }
+
+      .wam-stat strong {
+        color: var(--fl-text);
+      }
+
+      .wam-stat strong.accent {
+        color: var(--fl-orange);
+      }
+
+      .wam-stat span {
+        color: var(--fl-dim);
+      }
+
+      /* ---------- Footer ---------- */
+      .site-footer {
+        border-top: 1px solid var(--fl-border);
+        background: linear-gradient(180deg, #282D32 0%, #1F2326 100%);
+      }
+
+      .footer-note {
+        color: var(--fl-muted);
+      }
+
+      .footer-links a {
+        color: var(--fl-muted);
+      }
+
+      .footer-links a:hover {
+        color: var(--fl-orange-light);
+      }
+
+      .footer-copy {
+        color: var(--fl-dim);
+      }
+
+      /* ---------- Android + iOS install cards ---------- */
+      .install-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px;
+        max-width: 900px;
+        margin: 30px auto 0;
+        text-align: left;
+      }
+
+      .install-card {
+        position: relative;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        padding: 22px 22px 20px;
+        border-radius: 4px;
+        border: 1px solid var(--fl-border);
+        background:
+          linear-gradient(180deg, rgba(255, 136, 0, 0.07) 0%, rgba(255, 136, 0, 0) 46%),
+          linear-gradient(180deg, #30363B 0%, #23272B 52%, #282D32 100%);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 10px 26px -18px rgba(0, 0, 0, 0.9);
+      }
+
+      .install-card::before {
+        content: '';
+        position: absolute;
+        inset: 0 0 auto;
+        height: 2px;
+        background: linear-gradient(90deg, transparent, var(--fl-orange), var(--fl-lime), transparent);
+        z-index: 1;
+      }
+
+      .install-card--ios::after {
+        content: '';
+        position: absolute;
+        right: -70px;
+        top: -80px;
+        width: 220px;
+        height: 220px;
+        border-radius: 50%;
+        background: radial-gradient(circle, rgba(74, 222, 128, 0.14), transparent 68%);
+        z-index: 0;
+        pointer-events: none;
+      }
+
+      .install-card > * {
+        position: relative;
+        z-index: 1;
+      }
+
+      .install-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+
+      .install-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 5px 11px;
+        border-radius: 999px;
+        border: 1px solid var(--fl-border);
+        background: #15181A;
+        color: var(--fl-orange-light);
+        font-family: var(--mono);
+        font-size: 0.7rem;
+        font-weight: 700;
+        letter-spacing: 0.13em;
+        text-transform: uppercase;
+        box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.55);
+      }
+
+      .install-tag {
+        padding: 4px 10px;
+        border-radius: 999px;
+        border: 1px solid rgba(74, 222, 128, 0.36);
+        background: rgba(74, 222, 128, 0.1);
+        color: var(--fl-lime);
+        font-family: var(--mono);
+        font-size: 0.68rem;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+      }
+
+      .install-title {
+        margin: 2px 0 0;
+        color: var(--fl-text);
+        font-size: 1.32rem;
+        line-height: 1.15;
+        letter-spacing: -0.02em;
+      }
+
+      .install-copy {
+        margin: 0;
+        color: var(--fl-muted);
+        font-size: 0.93rem;
+        line-height: 1.5;
+      }
+
+      .install-card .btn {
+        width: 100%;
+        justify-content: center;
+        text-align: center;
+      }
+
+      .install-card .btn--glow {
+        animation: glowPulse 3.2s ease-in-out infinite;
+      }
+
+      .install-card .hero-meta {
+        max-width: none;
+        margin: 10px 0 0;
+        text-align: left;
+        font-size: 0.74rem;
+        color: var(--fl-muted);
+      }
+
+      .install-link {
+        align-self: flex-start;
+        margin-top: 2px;
+        color: var(--fl-orange-light);
+        font-size: 0.84rem;
+        font-weight: 600;
+        text-decoration: none;
+      }
+
+      .install-link:hover {
+        text-decoration: underline;
+      }
+
+      .install-steps {
+        display: grid;
+        gap: 8px;
+        margin: 4px 0 0;
+        padding: 0;
+        list-style: none;
+      }
+
+      .install-step {
+        display: flex;
+        align-items: flex-start;
+        gap: 11px;
+        padding: 9px 11px;
+        border-radius: 3px;
+        border: 1px solid var(--fl-border);
+        background: #15181A;
+        box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.5);
+      }
+
+      .step-num {
+        flex: none;
+        display: grid;
+        place-items: center;
+        width: 27px;
+        height: 27px;
+        border-radius: 3px;
+        border: 1px solid #111315;
+        background: linear-gradient(180deg, #FFA033 0%, #FF8800 55%, #E07400 100%);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 1px 3px rgba(0, 0, 0, 0.45);
+        color: #1B1205;
+        font-family: var(--mono);
+        font-size: 0.8rem;
+        font-weight: 700;
+      }
+
+      .step-body {
+        display: flex;
+        flex-direction: column;
+        gap: 1px;
+        min-width: 0;
+      }
+
+      .step-body strong {
+        color: var(--fl-text);
+        font-size: 0.92rem;
+        line-height: 1.3;
+      }
+
+      .step-body span {
+        color: var(--fl-muted);
+        font-size: 0.8rem;
+        line-height: 1.4;
+      }
+
+      .install-note {
+        margin: 2px 0 0;
+        color: var(--fl-lime);
+        font-size: 0.8rem;
+        line-height: 1.45;
+      }
+
+      @media (max-width: 760px) {
+        .install-grid {
+          grid-template-columns: 1fr;
+          max-width: 440px;
+        }
+      }
+
+      @media (max-width: 420px) {
+        .install-card {
+          padding: 18px 16px 16px;
+          border-radius: 4px;
+        }
+      }
     </style>
   </head>
   <body>
@@ -1364,32 +2078,91 @@
     <main>
       <section class="hero">
         <div class="wrap">
-          <span class="hero-eyebrow rise"><span class="pulse-dot" aria-hidden="true"></span>Pocket studio · Android APK + offline PWA</span>
+          <span class="hero-eyebrow rise"><span class="pulse-dot" aria-hidden="true"></span>Pocket studio · Android APK + iOS web app</span>
           <img class="hero-logo rise rise-1" src="icon-192.png" alt="PocketProd. logo" width="92" height="92" />
           <h1 class="rise rise-1">PocketProd<span class="dot">.</span></h1>
           <p class="hero-lede rise rise-2">
             A full music studio in your pocket. 43+ built-in WAM 2.0 plugins, a 10-slot mixer and a 16-pad sampler &mdash;
             make beats, record takes and export your track from anywhere.
           </p>
-          <div class="hero-cta rise rise-3">
-            <a
-              id="heroDownload"
-              class="btn btn--glow btn--lg"
-              href="https://github.com/jpulsepc-prod/PocketProd/releases"
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-busy="true"
-            >
-              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M12 3v12" />
-                <path d="m7 11 5 5 5-5" />
-                <path d="M4 20h16" />
-              </svg>
-              <span>Download Latest APK</span>
-            </a>
-            <a class="btn btn--ghost btn--lg" href="#versions">Version History</a>
+          <div class="install-grid rise rise-3">
+            <article class="install-card install-card--android" aria-labelledby="androidInstallTitle">
+              <div class="install-head">
+                <span class="install-badge">
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 3v12" />
+                    <path d="m7 11 5 5 5-5" />
+                    <path d="M4 20h16" />
+                  </svg>
+                  Android
+                </span>
+                <span class="install-tag">APK</span>
+              </div>
+              <h2 class="install-title" id="androidInstallTitle">Android (APK)</h2>
+              <p class="install-copy">Download the newest build straight from GitHub Releases.</p>
+              <a
+                id="heroDownload"
+                class="btn btn--glow btn--lg"
+                href="https://github.com/jpulsepc-prod/PocketProd/releases"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-busy="true"
+              >
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 3v12" />
+                  <path d="m7 11 5 5 5-5" />
+                  <path d="M4 20h16" />
+                </svg>
+                <span>Download Latest APK</span>
+              </a>
+              <p id="heroMeta" class="hero-meta" aria-live="polite">Checking the latest release&hellip;</p>
+              <a class="install-link" href="#versions">Version history &rarr;</a>
+            </article>
+            <article class="install-card install-card--ios" aria-labelledby="iosInstallTitle">
+              <div class="install-head">
+                <span class="install-badge">
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true">
+                    <path d="M16.2 12.7c0-2.1 1.7-3.1 1.8-3.2-1-1.4-2.5-1.6-3-1.6-1.3-.1-2.5.7-3.1.7-.7 0-1.7-.7-2.8-.7-1.4 0-2.8.8-3.5 2.1-1.5 2.6-.4 6.5 1.1 8.6.7 1 1.6 2.2 2.8 2.1 1.1 0 1.5-.7 2.9-.7 1.3 0 1.7.7 2.9.7 1.2 0 2-1.1 2.7-2.1.9-1.2 1.2-2.4 1.2-2.5-.1 0-2.9-1.1-3-4.4zM14.2 5.9c.6-.7 1-1.7.9-2.7-.9 0-2 .6-2.6 1.3-.6.7-1 1.7-.9 2.6 1 .1 2-.5 2.6-1.2z" />
+                  </svg>
+                  iOS
+                </span>
+                <span class="install-tag">PWA</span>
+              </div>
+              <h2 class="install-title" id="iosInstallTitle">iOS (iPhone &amp; iPad)</h2>
+              <p class="install-copy">Install full-screen with offline support and zero App Store fee.</p>
+              <a
+                id="iosLaunch"
+                class="btn btn--glow btn--lg"
+                href="https://pocketprod-ddd6er.freebuff.site"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M12 3v18" />
+                  <path d="M3 12h18" />
+                  <path d="M5.6 5.6c3.6 2.2 9.2 2.2 12.8 0" />
+                  <path d="M5.6 18.4c3.6-2.2 9.2-2.2 12.8 0" />
+                </svg>
+                <span>Launch Web App in Safari</span>
+              </a>
+              <ol class="install-steps" aria-label="How to install on iPhone and iPad">
+                <li class="install-step">
+                  <span class="step-num" aria-hidden="true">1</span>
+                  <span class="step-body"><strong>Open in Safari</strong><span>Tap the button above to open the web app in Safari.</span></span>
+                </li>
+                <li class="install-step">
+                  <span class="step-num" aria-hidden="true">2</span>
+                  <span class="step-body"><strong>Tap the Share button</strong><span>It is the square with an arrow in the Safari toolbar.</span></span>
+                </li>
+                <li class="install-step">
+                  <span class="step-num" aria-hidden="true">3</span>
+                  <span class="step-body"><strong>Tap &lsquo;Add to Home Screen&rsquo;</strong><span>Scroll the share sheet, tap Add, and PocketProd. appears as an app icon.</span></span>
+                </li>
+              </ol>
+              <p class="install-note">Installs full-screen with offline support and zero App Store fee.</p>
+            </article>
           </div>
-          <p id="heroMeta" class="hero-meta rise rise-3" aria-live="polite">Checking the latest release&hellip;</p>
           <div class="hero-stats rise rise-4">
             <div class="stat"><strong>43<em>+</em></strong><span>WAM 2.0 plugins</span></div>
             <div class="stat"><strong>10</strong><span>Mixer slots</span></div>

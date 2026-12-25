@@ -1,6 +1,7 @@
 import '@fontsource/jetbrains-mono/latin-500.css';
 import '@fontsource/jetbrains-mono/latin-600.css';
 import './styles.css';
+import './flstudio.css';
 import { App } from './app';
 
 new App();

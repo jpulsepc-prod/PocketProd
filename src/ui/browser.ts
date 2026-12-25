@@ -188,6 +188,7 @@ export function browserMarkup(options: BrowserOptions): string {
               <span class="sb-pick-caret" aria-hidden="true">${icon('chevronDown', 13)}</span>
             </button>
           </div>
+          ${targetPicker ? `<button type="button" class="sb-picker-backdrop" data-browser="toggle-target-picker" data-picker="${targetPicker}" aria-label="Close picker" tabindex="-1"></button>` : ''}
           ${targetPicker === 'track'
             ? `<div class="sb-picker-popover sb-track-popover" id="sbTrackPicker" role="listbox" aria-label="Target track">
                 ${project.tracks.map((track) => {

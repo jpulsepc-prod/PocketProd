@@ -392,6 +392,17 @@ export default class PocketProdVintageSpacePlugin extends WebAudioModule {
       accent: '#fbbf24',
       variant: 'obsidian',
       screws: false,
+      presetId: DESCRIPTOR.identifier,
+      presets: [
+        { name: 'Emo Rap Plate', values: { mode: 1, color: 2, decay: 0.52, preDelay: 22, modRate: 0.28, modDepth: 0.22, lowCut: 160, highCut: 11000, mix: 0.32 } },
+        { name: 'Lush Ad-Lib Hall', values: { mode: 0, color: 1, decay: 0.82, preDelay: 40, modRate: 0.15, modDepth: 0.35, lowCut: 120, highCut: 10000, mix: 0.45 } },
+        { name: 'Concert Hall', values: { mode: 0, color: 2, decay: 0.72, preDelay: 28, modRate: 0.2, modDepth: 0.25, lowCut: 90, highCut: 12000, mix: 0.4 } },
+        { name: 'Vocal Plate', values: { mode: 1, color: 2, decay: 0.55, preDelay: 18, modRate: 0.3, modDepth: 0.2, lowCut: 180, highCut: 12000, mix: 0.3 } },
+        { name: 'Tight Chamber', values: { mode: 2, color: 1, decay: 0.38, preDelay: 8, modRate: 0.4, modDepth: 0.18, lowCut: 150, highCut: 8000, mix: 0.28 } },
+        { name: 'Massive Warp', values: { mode: 3, color: 0, decay: 0.9, preDelay: 70, modRate: 0.5, modDepth: 0.65, lowCut: 220, highCut: 6200, mix: 0.5 } },
+        { name: 'Tape Plate 79', values: { mode: 1, color: 0, decay: 0.7, preDelay: 45, modRate: 0.18, modDepth: 0.5, lowCut: 140, highCut: 5200, mix: 0.42 } },
+        { name: 'Dark Hall', values: { mode: 0, color: 0, decay: 0.8, preDelay: 32, modRate: 0.16, modDepth: 0.4, lowCut: 200, highCut: 4200, mix: 0.38 } },
+      ],
     });
     const root = plate.root;
     const body = plate.body;
@@ -435,6 +446,9 @@ export default class PocketProdVintageSpacePlugin extends WebAudioModule {
 
     body.appendChild(createSectionTitle('Space'));
     const modeRow = createButtonRow(MODE_LABELS, curMode, {
+      node,
+      paramId: 'mode',
+      defaultIndex: 0,
       accent: '#fbbf24',
       variant: 'pill',
       columns: 2,
@@ -449,6 +463,9 @@ export default class PocketProdVintageSpacePlugin extends WebAudioModule {
 
     body.appendChild(createSectionTitle('Color'));
     const colorRow = createButtonRow(COLOR_LABELS, curColor, {
+      node,
+      paramId: 'color',
+      defaultIndex: 1,
       accent: '#60a5fa',
       variant: 'pill',
       columns: 3,

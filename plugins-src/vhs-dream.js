@@ -501,6 +501,17 @@ export default class PocketProdVhsDreamPlugin extends WebAudioModule {
       accent: ACCENT,
       variant: 'glass',
       screws: true,
+      presetId: DESCRIPTOR.identifier,
+      presets: [
+        { name: 'VHS Nostalgia', values: { drift: 0.6, static: 0.4, wash: 0.35, magic: 0.55, heat: 0.45 } },
+        { name: 'Warm Memory', values: { drift: 0.35, static: 0.2, wash: 0.35, magic: 0.4, heat: 0.35 } },
+        { name: 'Late Night Tape', values: { drift: 0.5, static: 0.3, wash: 0.55, magic: 0.6, heat: 0.4 } },
+        { name: 'Dream Wash', values: { drift: 0.3, static: 0.2, wash: 0.75, magic: 0.7, heat: 0.25 } },
+        { name: 'Damaged VHS', values: { drift: 0.85, static: 0.65, wash: 0.3, magic: 0.5, heat: 0.7 } },
+        { name: 'Clean Copy', values: { drift: 0.1, static: 0.05, wash: 0.15, magic: 0.2, heat: 0.15 } },
+        { name: 'Tape Haze', values: { drift: 0.45, static: 0.3, wash: 0.65, magic: 0.45, heat: 0.5 } },
+        { name: '1980s Drift', values: { drift: 0.72, static: 0.45, wash: 0.3, magic: 0.75, heat: 0.38 } },
+      ],
     });
     const root = plate.root;
     const body = plate.body;
@@ -509,11 +520,11 @@ export default class PocketProdVhsDreamPlugin extends WebAudioModule {
 
     ensureGuiStyles(
       'pp-vhs-style',
-      `.pp-vhs-stripe{height:5px;border-radius:4px;background:repeating-linear-gradient(90deg, #f472b6 0 18%, #fde68a 18% 36%, #22d3ee 36% 54%, #a78bfa 54% 72%, #f472b6 72% 90%, #22d3ee 90% 100%);box-shadow:0 0 12px rgba(244,114,182,0.45), inset 0 1px 0 rgba(255,255,255,0.35);opacity:0.9;}
-.pp-vhs-canvas{display:block;width:100%;height:auto;border-radius:13px;border:1px solid rgba(244,114,182,0.28);background:#0a0714;box-shadow:inset 0 1px 0 rgba(255,255,255,0.09), 0 8px 22px rgba(0,0,0,0.46);}
-.pp-vhs-strip{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 8px;min-width:0;padding:6px 9px;border-radius:9px;border:1px solid rgba(34,211,238,0.22);background:rgba(4,8,18,0.5);font-family:"JetBrains Mono",ui-monospace,monospace;}
-.pp-vhs-strip span:first-child{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:9px;font-weight:700;color:#fce7f3;letter-spacing:0.04em;}
-.pp-vhs-strip span:last-child{flex:none;white-space:nowrap;font-size:8px;font-weight:700;color:#22d3ee;letter-spacing:0.08em;}`,
+      `.pp-vhs-stripe{height:5px;border-radius:2px;background:repeating-linear-gradient(90deg, #FF8800 0 18%, #23272B 18% 36%, #4ADE80 36% 54%, #23272B 54% 72%, #FF8800 72% 90%, #4ADE80 90% 100%);box-shadow:0 0 10px rgba(255,136,0,0.35), inset 0 1px 0 rgba(255,255,255,0.25);opacity:0.95;}
+.pp-vhs-canvas{display:block;width:100%;height:auto;border-radius:3px;border:1px solid #111315;background:#0B0D0E;box-shadow:inset 0 2px 7px rgba(0,0,0,0.8), 0 1px 0 rgba(255,255,255,0.05);}
+.pp-vhs-strip{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 8px;min-width:0;padding:6px 9px;border-radius:3px;border:1px solid #111315;background:#15181A;box-shadow:inset 0 1px 2px rgba(0,0,0,0.6);font-family:"JetBrains Mono",ui-monospace,monospace;}
+.pp-vhs-strip span:first-child{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:9px;font-weight:700;color:#FFB259;letter-spacing:0.04em;}
+.pp-vhs-strip span:last-child{flex:none;white-space:nowrap;font-size:8px;font-weight:700;color:#4ADE80;letter-spacing:0.08em;}`,
     );
 
     const stripe = document.createElement('div');
@@ -605,9 +616,9 @@ export default class PocketProdVhsDreamPlugin extends WebAudioModule {
       ctx.translate(cx, cy);
       ctx.rotate(angle);
       const pack = ctx.createRadialGradient(0, 0, radius * 0.34, 0, 0, radius);
-      pack.addColorStop(0, '#2a1b2c');
-      pack.addColorStop(0.72, filled ? color : '#3d2b40');
-      pack.addColorStop(1, '#1a1020');
+      pack.addColorStop(0, '#2A2F33');
+      pack.addColorStop(0.72, filled ? color : '#3E444A');
+      pack.addColorStop(1, '#15181A');
       ctx.fillStyle = pack;
       ctx.beginPath();
       ctx.arc(0, 0, radius, 0, Math.PI * 2);
@@ -621,11 +632,11 @@ export default class PocketProdVhsDreamPlugin extends WebAudioModule {
       ctx.globalAlpha = 1;
 
       // Hub and six spokes.
-      ctx.fillStyle = '#f5f3f7';
+      ctx.fillStyle = '#E3E8EC';
       ctx.beginPath();
       ctx.arc(0, 0, radius * 0.42, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = '#1a1222';
+      ctx.fillStyle = '#15181A';
       ctx.beginPath();
       ctx.arc(0, 0, radius * 0.3, 0, Math.PI * 2);
       ctx.fill();
@@ -639,14 +650,14 @@ export default class PocketProdVhsDreamPlugin extends WebAudioModule {
         ctx.stroke();
       }
       // Teeth marks near hub show rotation clearly.
-      ctx.fillStyle = '#0f0a16';
+      ctx.fillStyle = '#0B0D0E';
       for (let i = 0; i < 6; i++) {
         const a = (i * Math.PI * 2) / 6 + Math.PI / 6;
         ctx.beginPath();
         ctx.arc(Math.cos(a) * radius * 0.54, Math.sin(a) * radius * 0.54, radius * 0.07, 0, Math.PI * 2);
         ctx.fill();
       }
-      ctx.fillStyle = '#f472b6';
+      ctx.fillStyle = '#FF8800';
       ctx.beginPath();
       ctx.arc(0, 0, radius * 0.12, 0, Math.PI * 2);
       ctx.fill();
@@ -678,16 +689,16 @@ export default class PocketProdVhsDreamPlugin extends WebAudioModule {
       ctx.clearRect(0, 0, w, h);
 
       const bg = ctx.createLinearGradient(0, 0, 0, h);
-      bg.addColorStop(0, '#241338');
-      bg.addColorStop(0.48, '#0d0818');
-      bg.addColorStop(1, '#150d22');
+      bg.addColorStop(0, '#171A1D');
+      bg.addColorStop(0.48, '#0B0D0E');
+      bg.addColorStop(1, '#121517');
       ctx.fillStyle = bg;
       ctx.fillRect(0, 0, w, h);
 
-      // Neon horizon wash.
+      // Studio horizon wash.
       const glow = ctx.createRadialGradient(w * 0.5, h * 0.54, 6, w * 0.5, h * 0.54, w * 0.52);
-      glow.addColorStop(0, `rgba(244,114,182,${0.14 + wash * 0.2})`);
-      glow.addColorStop(0.45, `rgba(34,211,238,${0.06 + wash * 0.12})`);
+      glow.addColorStop(0, `rgba(255,136,0,${0.12 + wash * 0.18})`);
+      glow.addColorStop(0.45, `rgba(74,222,128,${0.05 + wash * 0.1})`);
       glow.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.fillStyle = glow;
       ctx.fillRect(0, 0, w, h);
@@ -702,9 +713,9 @@ export default class PocketProdVhsDreamPlugin extends WebAudioModule {
       ctx.shadowBlur = 16;
       ctx.shadowOffsetY = 6;
       const shellGrad = ctx.createLinearGradient(0, shellY, 0, shellY + shellH);
-      shellGrad.addColorStop(0, '#3a2b52');
-      shellGrad.addColorStop(0.45, '#211733');
-      shellGrad.addColorStop(1, '#140d22');
+      shellGrad.addColorStop(0, '#343B41');
+      shellGrad.addColorStop(0.45, '#23272B');
+      shellGrad.addColorStop(1, '#1A1D20');
       ctx.fillStyle = shellGrad;
       if (ctx.roundRect) {
         ctx.beginPath();
@@ -714,7 +725,7 @@ export default class PocketProdVhsDreamPlugin extends WebAudioModule {
         ctx.fillRect(shellX, shellY, shellW, shellH);
       }
       ctx.restore();
-      ctx.strokeStyle = 'rgba(244,114,182,0.55)';
+      ctx.strokeStyle = 'rgba(255,136,0,0.5)';
       ctx.lineWidth = 1.5;
       if (ctx.roundRect) {
         ctx.beginPath();
@@ -729,7 +740,7 @@ export default class PocketProdVhsDreamPlugin extends WebAudioModule {
       const winY = h * 0.22;
       const winW = w * 0.72;
       const winH = h * 0.47;
-      ctx.fillStyle = 'rgba(5,6,15,0.72)';
+      ctx.fillStyle = 'rgba(11,13,14,0.85)';
       if (ctx.roundRect) {
         ctx.beginPath();
         ctx.roundRect(winX, winY, winW, winH, 11);
@@ -737,7 +748,7 @@ export default class PocketProdVhsDreamPlugin extends WebAudioModule {
       } else {
         ctx.fillRect(winX, winY, winW, winH);
       }
-      ctx.strokeStyle = 'rgba(34,211,238,0.28)';
+      ctx.strokeStyle = 'rgba(74,222,128,0.26)';
       ctx.lineWidth = 1;
       if (ctx.roundRect) {
         ctx.beginPath();
@@ -759,14 +770,14 @@ export default class PocketProdVhsDreamPlugin extends WebAudioModule {
       ctx.moveTo(leftX, ribbonY);
       ctx.lineTo(rightX, ribbonY);
       ctx.stroke();
-      ctx.strokeStyle = 'rgba(244,114,182,0.25)';
+      ctx.strokeStyle = 'rgba(255,136,0,0.25)';
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(leftX, ribbonY - 1.5);
       ctx.lineTo(rightX, ribbonY - 1.5);
       ctx.stroke();
       // Tape head block at bottom center.
-      ctx.fillStyle = '#cbd5e1';
+      ctx.fillStyle = '#A7B0B8';
       if (ctx.roundRect) {
         ctx.beginPath();
         ctx.roundRect(w * 0.5 - 24, ribbonY + 2, 48, 18, 4);
@@ -774,10 +785,10 @@ export default class PocketProdVhsDreamPlugin extends WebAudioModule {
       } else {
         ctx.fillRect(w * 0.5 - 24, ribbonY + 2, 48, 18);
       }
-      ctx.fillStyle = '#0f0a16';
+      ctx.fillStyle = '#0B0D0E';
       ctx.fillRect(w * 0.5 - 14, ribbonY + 6, 8, 8);
       ctx.fillRect(w * 0.5 + 6, ribbonY + 6, 8, 8);
-      ctx.fillStyle = '#22d3ee';
+      ctx.fillStyle = '#4ADE80';
       ctx.beginPath();
       ctx.arc(w * 0.5, ribbonY + 10, 2.4, 0, Math.PI * 2);
       ctx.fill();
@@ -786,7 +797,7 @@ export default class PocketProdVhsDreamPlugin extends WebAudioModule {
       if (audio.level > 0.02 || audio.spring > 0.05) {
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
-        for (const [gx, col] of [[leftX, '#f472b6'], [rightX, '#22d3ee']]) {
+        for (const [gx, col] of [[leftX, '#FF8800'], [rightX, '#4ADE80']]) {
           const halo = ctx.createRadialGradient(gx, cy, reelR * 0.5, gx, cy, reelR * 1.7);
           halo.addColorStop(0, `rgba(255,255,255,${0.08 + audio.level * 0.14})`);
           halo.addColorStop(0.5, col);
@@ -801,29 +812,29 @@ export default class PocketProdVhsDreamPlugin extends WebAudioModule {
       }
 
       // Dual spinning tape reels.
-      drawReel(leftX, cy, reelR, leftAngle, '#f472b6', true);
-      drawReel(rightX, cy, reelR, rightAngle, '#22d3ee', false);
+      drawReel(leftX, cy, reelR, leftAngle, '#FF8800', true);
+      drawReel(rightX, cy, reelR, rightAngle, '#4ADE80', false);
 
       // Cassette label strip.
       const labelY = winY + winH + 8;
-      ctx.fillStyle = 'rgba(244,114,182,0.14)';
+      ctx.fillStyle = 'rgba(255,136,0,0.12)';
       ctx.fillRect(w * 0.2, labelY, w * 0.6, 22);
-      ctx.strokeStyle = 'rgba(244,114,182,0.38)';
+      ctx.strokeStyle = 'rgba(255,136,0,0.36)';
       ctx.lineWidth = 1;
       ctx.strokeRect(w * 0.2 + 0.5, labelY + 0.5, w * 0.6 - 1, 21);
       ctx.font = '700 8px "JetBrains Mono", ui-monospace, monospace';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillStyle = '#fce7f3';
+      ctx.fillStyle = '#FFB259';
       ctx.fillText('VHS DREAM · 120 MIN · STEREO', w * 0.5, labelY + 11.5);
 
       // Shell screws.
       for (const [sx, sy] of [[shellX + 12, shellY + 12], [shellX + shellW - 12, shellY + 12], [shellX + 12, shellY + shellH - 12], [shellX + shellW - 12, shellY + shellH - 12]]) {
-        ctx.fillStyle = '#b8a6cf';
+        ctx.fillStyle = '#7B868E';
         ctx.beginPath();
         ctx.arc(sx, sy, 2.6, 0, Math.PI * 2);
         ctx.fill();
-        ctx.strokeStyle = 'rgba(15,10,22,0.7)';
+        ctx.strokeStyle = 'rgba(11,13,14,0.75)';
         ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.moveTo(sx - 1.6, sy - 1);
@@ -835,7 +846,7 @@ export default class PocketProdVhsDreamPlugin extends WebAudioModule {
       ctx.font = '700 11px "JetBrains Mono", ui-monospace, monospace';
       ctx.textAlign = 'left';
       ctx.textBaseline = 'top';
-      ctx.fillStyle = '#22d3ee';
+      ctx.fillStyle = '#4ADE80';
       ctx.fillText('▶ PLAY', 16, 10);
       ctx.textAlign = 'right';
       ctx.fillStyle = 'rgba(248,250,252,0.86)';
@@ -845,7 +856,7 @@ export default class PocketProdVhsDreamPlugin extends WebAudioModule {
       const bandY = shellY + ((t * (42 + audio.level * 90 + audio.spring * 45)) % shellH);
       ctx.fillStyle = `rgba(255,255,255,${0.035 + drift * 0.06 + audio.level * 0.06})`;
       ctx.fillRect(shellX, bandY, shellW, 6 + drift * 8);
-      ctx.fillStyle = `rgba(34,211,238,${0.14 + drift * 0.14 + audio.peak * 0.22})`;
+      ctx.fillStyle = `rgba(255,136,0,${0.14 + drift * 0.14 + audio.peak * 0.22})`;
       ctx.fillRect(shellX, bandY + 1, shellW, 1.4 + audio.peak * 1.8);
       // Animated scanlines: brightness shimmers across the screen and jitters on transients.
       const jitter = audio.kick > 0.2 ? Math.sin(t * 90) * audio.kick * 3 : 0;
@@ -854,12 +865,12 @@ export default class PocketProdVhsDreamPlugin extends WebAudioModule {
         ctx.fillStyle = `rgba(0,0,0,${(0.12 + shimmer * 0.14).toFixed(3)})`;
         ctx.fillRect(shellX + 2, y, shellW - 4, 1.2);
         if (shimmer > 0.72) {
-          ctx.fillStyle = `rgba(34,211,238,${(0.05 + audio.level * 0.16 + audio.spring * 0.12).toFixed(3)})`;
+          ctx.fillStyle = `rgba(74,222,128,${(0.05 + audio.level * 0.16 + audio.spring * 0.12).toFixed(3)})`;
           ctx.fillRect(shellX + 2 + jitter, y + 1.2, shellW - 4, 1);
         }
       }
       // Faint whole-screen CRT flicker and rolling bright line.
-      ctx.fillStyle = `rgba(244,114,182,${(0.015 + 0.02 * Math.sin(t * 8.7) + audio.level * 0.035).toFixed(3)})`;
+      ctx.fillStyle = `rgba(255,136,0,${(0.012 + 0.016 * Math.sin(t * 8.7) + audio.level * 0.03).toFixed(3)})`;
       ctx.fillRect(0, 0, w, h);
       const rollY = (t * 26) % h;
       const roll = ctx.createLinearGradient(0, rollY - 10, 0, rollY + 10);
@@ -882,10 +893,10 @@ export default class PocketProdVhsDreamPlugin extends WebAudioModule {
       ctx.font = '700 8px "JetBrains Mono", ui-monospace, monospace';
       ctx.textBaseline = 'bottom';
       ctx.textAlign = 'left';
-      ctx.fillStyle = '#f472b6';
+      ctx.fillStyle = '#FFB259';
       ctx.fillText(`DRIFT ${Math.round(drift * 100)}% · MAGIC ${Math.round(magic * 100)}%`, 16, h - 8);
       ctx.textAlign = 'right';
-      ctx.fillStyle = 'rgba(34,211,238,0.88)';
+      ctx.fillStyle = 'rgba(74,222,128,0.9)';
       ctx.fillText(`WASH ${Math.round(wash * 100)}% · HEAT ${Math.round(heat * 100)}%`, w - 16, h - 8);
 
       raf = requestAnimationFrame(draw);

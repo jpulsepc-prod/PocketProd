@@ -468,6 +468,7 @@ export default class PocketProdWaveShaperProPlugin extends WebAudioModule {
     const curve = [];
     for (let i = 0; i < 16; i++) curve.push(clamp01(initial('p' + i)));
     let activePreset = 0;
+    const curveValues = (arr) => Object.fromEntries(arr.map((v, i) => ['p' + i, clamp01(v)]));
 
     const plate = createFaceplate({
       title: 'WaveShaper Pro',
@@ -476,8 +477,30 @@ export default class PocketProdWaveShaperProPlugin extends WebAudioModule {
       accent: ACCENT,
       variant: 'purple',
       screws: true,
+      presetId: DESCRIPTOR.identifier,
+      presets: [
+        { name: 'Sidechain Pump', values: { mode: 0, rate: 2, band: 0, tempo: 128, depth: 0.86, mix: 1, ...curveValues(DEFAULT_CURVE) } },
+        { name: '1/2 Bar Sidechain Pump', values: { mode: 0, rate: 1, band: 0, tempo: 140, depth: 0.9, mix: 1, ...curveValues([0.02, 0.02, 0.08, 0.22, 0.48, 0.74, 0.92, 1, 0.98, 0.9, 0.72, 0.5, 0.3, 0.16, 0.08, 0.03]) } },
+        { name: 'Half-Time Swell', values: { mode: 0, rate: 3, band: 0, tempo: 120, depth: 0.75, mix: 0.9, ...curveValues([0.08, 0.18, 0.36, 0.58, 0.78, 0.92, 0.98, 1, 1, 0.96, 0.86, 0.7, 0.5, 0.32, 0.18, 0.1]) } },
+        { name: 'Filter Sweep', values: { mode: 1, rate: 2, band: 0, tempo: 124, depth: 0.8, mix: 0.9, ...curveValues([0.15, 0.25, 0.4, 0.58, 0.74, 0.88, 0.96, 1, 0.92, 0.78, 0.62, 0.46, 0.32, 0.22, 0.15, 0.1]) } },
+        { name: 'Stereo Pan Chop', values: { mode: 2, rate: 0, band: 0, tempo: 124, depth: 0.9, mix: 1, ...curveValues([0.62, 0.8, 0.94, 1, 1, 0.94, 0.8, 0.62, 0.38, 0.2, 0.06, 0, 0, 0.06, 0.2, 0.38]) } },
+        { name: 'Glitch Stutter', values: { mode: 3, rate: 0, band: 0, tempo: 120, depth: 0.95, mix: 1, ...curveValues([0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0, 1, 1, 1, 1]) } },
+        { name: 'Trance Gate Volume', values: { mode: 0, rate: 0, band: 0, tempo: 138, depth: 0.95, mix: 1, ...curveValues([1, 0.85, 0.15, 0.05, 1, 0.9, 0.2, 0.04, 1, 0.8, 0.12, 0.04, 1, 0.88, 0.18, 0.05]) } },
+        { name: 'Dubstep Wobble', values: { mode: 1, rate: 1, band: 1, tempo: 140, depth: 0.9, mix: 1, ...curveValues([0.2, 0.95, 0.35, 0.9, 0.25, 1, 0.3, 0.88, 0.15, 0.92, 0.28, 0.85, 0.22, 0.96, 0.3, 0.8]) } },
+      ],
     });
     const root = plate.root;
+    // Detached helper knobs register the 16 curve points with the preset bar; they never show in the GUI.
+    const curveKnobs = [];
+    for (let i = 0; i < 16; i++) {
+      const id = 'p' + i;
+      const curveInfo = infos.get(id);
+      if (!curveInfo) {
+        curveKnobs.push(null);
+        continue;
+      }
+      curveKnobs.push(createKnob(node, curveInfo, initial(id), { accent: ACCENT, label: 'Curve ' + (i + 1), showLabel: false, showValue: false }));
+    }
     const body = plate.body;
     root.classList.add('pp-wsp');
     root.style.background = 'radial-gradient(120% 90% at 80% 0%, rgba(192,132,252,0.22), transparent 56%), radial-gradient(100% 80% at 12% 0%, rgba(244,114,182,0.2), transparent 58%), linear-gradient(160deg, #1d0f20 0%, #0b0710 52%, #170d19 100%)';
@@ -561,7 +584,10 @@ export default class PocketProdWaveShaperProPlugin extends WebAudioModule {
       }
       btn.addEventListener('click', () => {
         activePreset = index;
-        for (let i = 0; i < 16; i++) curve[i] = clamp01(preset.values[i]);
+        for (let i = 0; i < 16; i++) {
+          curve[i] = clamp01(preset.values[i]);
+          if (curveKnobs[i]) curveKnobs[i].setFromCode(curve[i]);
+        }
         curveDirty = true;
         paintPresets();
         updateStrip();
@@ -573,6 +599,9 @@ export default class PocketProdWaveShaperProPlugin extends WebAudioModule {
 
     body.appendChild(createSectionTitle('Target & Sync'));
     const modeRow = createButtonRow(MODE_LABELS, curMode, {
+      node,
+      paramId: 'mode',
+      defaultIndex: 0,
       accent: ACCENT,
       variant: 'key',
       columns: 2,
@@ -585,6 +614,9 @@ export default class PocketProdWaveShaperProPlugin extends WebAudioModule {
     });
     body.appendChild(modeRow.el);
     const rateRow = createButtonRow(RATE_LABELS, curRate, {
+      node,
+      paramId: 'rate',
+      defaultIndex: 2,
       accent: '#c084fc',
       variant: 'pill',
       columns: 4,
@@ -597,6 +629,9 @@ export default class PocketProdWaveShaperProPlugin extends WebAudioModule {
     });
     body.appendChild(rateRow.el);
     const bandRow = createButtonRow(BAND_LABELS, curBand, {
+      node,
+      paramId: 'band',
+      defaultIndex: 0,
       accent: '#f472b6',
       variant: 'pill',
       columns: 4,
@@ -678,6 +713,7 @@ export default class PocketProdWaveShaperProPlugin extends WebAudioModule {
       activePoint = point.idx;
       if (Math.abs(curve[point.idx] - point.value) > 0.0005) {
         curve[point.idx] = point.value;
+        if (curveKnobs[point.idx]) curveKnobs[point.idx].setFromCode(point.value);
         curveDirty = true;
         activePreset = -1;
         paintPresets();
@@ -719,6 +755,7 @@ export default class PocketProdWaveShaperProPlugin extends WebAudioModule {
         const idx = parseInt(data.id.slice(1), 10);
         if (idx >= 0 && idx < 16 && !dragging) {
           curve[idx] = clamp01(value);
+          if (curveKnobs[idx]) curveKnobs[idx].setFromCode(curve[idx]);
           activePreset = -1;
           paintPresets();
         }

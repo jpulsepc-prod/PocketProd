@@ -334,6 +334,18 @@ export default class PocketProdAltervoxPlugin extends WebAudioModule {
       accent: '#f472b6',
       variant: 'obsidian',
       screws: true,
+      presetId: DESCRIPTOR.identifier,
+      presets: [
+        { name: 'Deep Demon Formant (-5 st)', values: { pitch: -5, formant: -5, mode: 0, drive: 0.3, mix: 1 } },
+        { name: 'Chipmunk Harmony (+7 st)', values: { pitch: 7, formant: 7, mode: 0, drive: 0.15, mix: 1 } },
+        { name: 'Hard Melodic Trap (0ms)', values: { pitch: 0, formant: 0, mode: 1, drive: 0.3, mix: 1 } },
+        { name: 'Robot Voice', values: { pitch: 0, formant: 0, mode: 2, drive: 0.5, mix: 1 } },
+        { name: 'Octave Down', values: { pitch: -12, formant: -6, mode: 0, drive: 0.2, mix: 1 } },
+        { name: 'Octave Up', values: { pitch: 12, formant: 6, mode: 0, drive: 0.25, mix: 1 } },
+        { name: 'Rage Ad-Lib', values: { pitch: 2, formant: 3, mode: 1, drive: 0.7, mix: 1 } },
+        { name: 'Smooth Fifth', values: { pitch: 7, formant: 0, mode: 0, drive: 0.15, mix: 0.9 } },
+        { name: 'Soft Doubled Whisper', values: { pitch: -2, formant: 2, mode: 0, drive: 0.1, mix: 0.8 } },
+      ],
     });
     const root = plate.root;
     const body = plate.body;
@@ -382,6 +394,9 @@ export default class PocketProdAltervoxPlugin extends WebAudioModule {
       variant: 'segment',
       columns: 3,
       ariaLabel: 'Pitch mode',
+      node,
+      paramId: 'mode',
+      defaultIndex: Math.round(infos.get('mode')?.defaultValue ?? 0),
       onChange: (index) => {
         curMode = index;
         send('mode', index);

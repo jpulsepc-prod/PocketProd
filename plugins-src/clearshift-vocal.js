@@ -350,6 +350,17 @@ export default class PocketProdClearShiftPlugin extends WebAudioModule {
       accent: '#5ce1b9',
       variant: 'obsidian',
       screws: true,
+      presetId: DESCRIPTOR.identifier,
+      presets: [
+        { name: 'Deep Demon Formant (-5 st)', values: { semitones: -5, cents: 0, formant: -5, formantLock: 1, smoothness: 0.62, mix: 1 } },
+        { name: 'Chipmunk Harmony (+7 st)', values: { semitones: 7, cents: 0, formant: 6, formantLock: 1, smoothness: 0.52, mix: 1 } },
+        { name: 'Clean Pop Polish', values: { semitones: 0, cents: 6, formant: 0.5, formantLock: 1, smoothness: 0.78, mix: 0.35 } },
+        { name: 'Natural Emo Rap', values: { semitones: 3, cents: 0, formant: 0, formantLock: 1, smoothness: 0.66, mix: 0.45 } },
+        { name: 'Octave Down', values: { semitones: -12, cents: 0, formant: 0, formantLock: 1, smoothness: 0.58, mix: 1 } },
+        { name: 'Octave Up', values: { semitones: 12, cents: 0, formant: 0, formantLock: 1, smoothness: 0.5, mix: 1 } },
+        { name: 'Radio Voice', values: { semitones: 1, cents: 0, formant: 2, formantLock: 1, smoothness: 0.82, mix: 1 } },
+        { name: 'Thick Double', values: { semitones: 0, cents: 12, formant: 0, formantLock: 1, smoothness: 0.7, mix: 0.5 } },
+      ],
     });
     const root = plate.root;
     const body = plate.body;
@@ -451,6 +462,9 @@ export default class PocketProdClearShiftPlugin extends WebAudioModule {
     const lockSwitch = createSwitch('Formant Lock', ['Free', 'Locked'], state.formantLock ? 1 : 0, {
       accent: '#5ce1b9',
       ariaLabel: 'Formant lock',
+      node,
+      paramId: 'formantLock',
+      defaultIndex: Math.round(infos.get('formantLock')?.defaultValue ?? 1),
       onChange: (index) => {
         state.formantLock = index === 1;
         send('formantLock', state.formantLock ? 1 : 0);

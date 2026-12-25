@@ -1,5 +1,5 @@
 import { DRUM_VOICES, PIANO_HIGH, PIANO_LOW, PIANO_ROWS, type Clip, type SynthKind, type Track } from '../types';
-import { formatClock, isBlackKey, pitchName } from '../project';
+import { clamp, formatClock, isBlackKey, pitchName, volumeDb } from '../project';
 import { waveformPeaks } from '../audio/wav';
 import { CUSTOM_WAMS } from '../audio/customWamsRegistry';
 import { icon } from './icons';
@@ -98,10 +98,9 @@ export function clipMarkup(project: { bpm: number; bars: number }, track: Track,
 
   const label = isAudio ? 'Audio' : track.name;
   const aria = `${label} clip, starts bar ${(clip.start + 1).toFixed(2)}, ${widthBars.toFixed(2)} bars${isAudio ? `, ${formatClock(clip.audio?.duration ?? 0)}` : ''}`;
-  return `<div class="clip ${isAudio ? 'clip--audio' : ''} ${selected ? 'is-selected' : ''}" role="button" tabindex="0" data-track-id="${track.id}" data-clip-id="${clip.id}" aria-label="${escapeHtml(aria)}" title="${escapeHtml(aria)}" style="left:${left.toFixed(3)}%;width:${width.toFixed(3)}%;">
-    ${art}
-    <span class="clip-label">${escapeHtml(label)}</span>
-    ${meta ? `<span class="clip-meta">${meta}</span>` : ''}
+  return `<div class="clip ${isAudio ? 'clip--audio' : 'clip--pattern'} ${selected ? 'is-selected' : ''}" role="button" tabindex="0" data-track-id="${track.id}" data-clip-id="${clip.id}" aria-label="${escapeHtml(aria)}" title="${escapeHtml(aria)}" style="left:${left.toFixed(3)}%;width:${width.toFixed(3)}%;">
+    <span class="clip-head"><span class="clip-ico" aria-hidden="true"></span><span class="clip-label">${escapeHtml(label)}</span>${meta ? `<span class="clip-meta">${meta}</span>` : ''}</span>
+    <span class="clip-body">${art}</span>
     ${isAudio ? '' : '<span class="clip-resize" aria-hidden="true"></span>'}
   </div>`;
 }
@@ -132,8 +131,27 @@ function clearButton(armed: boolean): string {
   return `<button type="button" class="tool-btn clear-btn ${armed ? 'is-armed' : ''}" data-action="clear" title="Clear this pattern. Tap twice to confirm.">${armed ? 'Sure?' : 'Clear'}</button>`;
 }
 
-export function drumsToolsMarkup(armed: boolean): string {
-  return `<span class="tool-hint">Tap steps to toggle</span>${clearButton(armed)}`;
+export function rackDialsMarkup(track: Track): string {
+  const tid = escapeHtml(track.id);
+  const name = escapeHtml(track.name);
+  const volRot = (-135 + track.volume * 270).toFixed(1);
+  const panRot = (-135 + ((track.pan + 1) / 2) * 270).toFixed(1);
+  return `<div class="fl-rack-dials" role="group" aria-label="${name} channel volume and pan">
+    <div class="fl-knob-wrap">
+      <span class="fl-knob-label">VOL</span>
+      <div class="fl-knob" role="slider" tabindex="0" data-rack-dial="volume" data-track="${tid}" style="--rot:${volRot}deg" aria-label="${name} volume" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(track.volume * 100)}" aria-valuetext="${volumeDb(track.volume)}" title="Drag up or down to set ${name} volume"><i class="fl-knob-pointer"></i></div>
+      <output class="fl-knob-out" data-rack-out="volume">${volumeDb(track.volume)}</output>
+    </div>
+    <div class="fl-knob-wrap">
+      <span class="fl-knob-label">PAN</span>
+      <div class="fl-knob" role="slider" tabindex="0" data-rack-dial="pan" data-track="${tid}" style="--rot:${panRot}deg" aria-label="${name} pan" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="${Math.round(track.pan * 100)}" aria-valuetext="${formatPan(track.pan)}" title="Drag up or down to set ${name} pan"><i class="fl-knob-pointer"></i></div>
+      <output class="fl-knob-out" data-rack-out="pan">${formatPan(track.pan)}</output>
+    </div>
+  </div>`;
+}
+
+export function drumsToolsMarkup(armed: boolean, track?: Track): string {
+  return `<span class="tool-hint">Tap steps to toggle</span>${track ? rackDialsMarkup(track) : ''}${clearButton(armed)}`;
 }
 
 function stepGroups(render: (step: number) => string): string {
@@ -149,7 +167,8 @@ export function drumsBodyMarkup(track: Track): string {
       const on = Boolean(track.drumSteps?.[voiceIndex]?.[step]);
       return `<button type="button" class="seq-cell ${on ? 'is-on' : ''}" data-voice="${voice.id}" data-step="${step}" aria-label="${voice.label} step ${step + 1} of 16" aria-pressed="${on}"></button>`;
     });
-    return `<div class="seq-row" style="--voice-color:${voice.color}">
+    const anyOn = Boolean(track.drumSteps?.[voiceIndex]?.some(Boolean));
+    return `<div class="seq-row ${anyOn ? 'has-on' : ''}" style="--voice-color:${voice.color}">
       <span class="seq-label"><span class="voice-dot"></span>${voice.label}</span>
       <div class="seq-groups">${cells}</div>
     </div>`;
@@ -202,7 +221,9 @@ export function pianoBodyMarkup(track: Track, kind: SynthKind, selectedNoteId: s
     .map((note) => {
       const row = PIANO_HIGH - note.pitch;
       const label = note.length >= 2 ? pitchName(note.pitch) : '';
-      return `<div class="pr-note ${note.id === selectedNoteId ? 'is-selected' : ''}" role="button" tabindex="0" data-note-id="${escapeHtml(note.id)}" aria-label="${pitchName(note.pitch)}, step ${note.step + 1}, length ${note.length} steps" style="--step:${note.step};--len:${note.length};--row:${row};">
+      // No velocity is stored per note, so longer notes shade brighter to give the FL green velocity look.
+      const vel = clamp(0.55 + Math.min(4, Math.max(0, note.length - 1)) * 0.11, 0.55, 0.99);
+      return `<div class="pr-note ${note.id === selectedNoteId ? 'is-selected' : ''}" role="button" tabindex="0" data-note-id="${escapeHtml(note.id)}" aria-label="${pitchName(note.pitch)}, step ${note.step + 1}, length ${note.length} steps" style="--step:${note.step};--len:${note.length};--row:${row};--vel:${vel.toFixed(2)};">
         <span class="pr-note-label">${label}</span>
         <span class="pr-note-handle" aria-hidden="true"></span>
       </div>`;

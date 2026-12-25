@@ -7,7 +7,7 @@
  * Source for /plugins/beatgate-matrix/index.js. Bundled with @webaudiomodules/sdk.
  */
 import { WebAudioModule, WamNode, addFunctionModule } from '@webaudiomodules/sdk';
-import { createFaceplate, createGrid, createKnob, createFader, createSwitch, createButtonRow, createSectionTitle, createPanel, createLedMeter, normalizeParam, formatParam, ensureGuiStyles } from '../src/audio/wamGuiKit.ts';
+import { createFaceplate, createGrid, createKnob, createFader, createSwitch, createButtonRow, createSectionTitle, createPanel, createLedMeter, normalizeParam, formatParam, ensureGuiStyles, registerPluginPresetControl } from '../src/audio/wamGuiKit.ts';
 
 const ACCENT = '#fb923c';
 const TAU = 6.283185307179586;
@@ -374,6 +374,17 @@ export default class PocketProdBeatGateMatrixPlugin extends WebAudioModule {
       accent: ACCENT,
       variant: 'obsidian',
       screws: true,
+      presetId: DESCRIPTOR.identifier,
+      presets: [
+        { name: '1/2 Bar Sidechain Pump', values: { tempo: 120, reverse: 0, scratch: 0, curve: 1, g0: 1, g1: 1, g2: 1, g3: 1, g4: 1, g5: 1, g6: 1, g7: 1, g8: 0, g9: 0, g10: 0, g11: 0, g12: 0, g13: 0, g14: 0, g15: 0 } },
+        { name: 'Clean Gate', values: { tempo: 120, reverse: 0, scratch: 0, curve: 0, g0: 1, g1: 1, g2: 1, g3: 1, g4: 1, g5: 1, g6: 1, g7: 1, g8: 1, g9: 1, g10: 1, g11: 1, g12: 1, g13: 1, g14: 1, g15: 1 } },
+        { name: 'Reverse Swell', values: { tempo: 120, reverse: 1, scratch: 0.25, curve: 1, g0: 1, g1: 1, g2: 1, g3: 1, g4: 0, g5: 0, g6: 0, g7: 0, g8: 1, g9: 1, g10: 1, g11: 1, g12: 0, g13: 0, g14: 0, g15: 0 } },
+        { name: 'Tape Scratch', values: { tempo: 100, reverse: 0.5, scratch: 0.85, curve: 3, g0: 1, g1: 1, g2: 1, g3: 0, g4: 1, g5: 1, g6: 0, g7: 0, g8: 1, g9: 1, g10: 1, g11: 0, g12: 1, g13: 0, g14: 0, g15: 0 } },
+        { name: 'Bounce Stutter', values: { tempo: 140, reverse: 0.2, scratch: 0.45, curve: 2, g0: 1, g1: 1, g2: 0, g3: 1, g4: 1, g5: 0, g6: 1, g7: 0, g8: 1, g9: 1, g10: 0, g11: 1, g12: 1, g13: 0, g14: 1, g15: 0 } },
+        { name: 'Slow Chop', values: { tempo: 85, reverse: 0.75, scratch: 0.1, curve: 0, g0: 1, g1: 1, g2: 1, g3: 1, g4: 0, g5: 0, g6: 0, g7: 0, g8: 1, g9: 1, g10: 0, g11: 0, g12: 0, g13: 0, g14: 0, g15: 0 } },
+        { name: 'Trance Gate', values: { tempo: 138, reverse: 0, scratch: 0, curve: 0, g0: 1, g1: 0, g2: 1, g3: 0, g4: 1, g5: 1, g6: 0, g7: 1, g8: 1, g9: 0, g10: 1, g11: 0, g12: 0, g13: 1, g14: 1, g15: 0 } },
+        { name: '1/4 Pump', values: { tempo: 128, reverse: 0, scratch: 0, curve: 0, g0: 1, g1: 1, g2: 1, g3: 0, g4: 1, g5: 1, g6: 1, g7: 0, g8: 1, g9: 1, g10: 1, g11: 0, g12: 1, g13: 1, g14: 1, g15: 0 } },
+      ],
     });
     const root = plate.root;
     const body = plate.body;
@@ -460,6 +471,9 @@ export default class PocketProdBeatGateMatrixPlugin extends WebAudioModule {
       variant: 'key',
       columns: 4,
       ariaLabel: 'Pitch envelope curve',
+      node,
+      paramId: 'curve',
+      defaultIndex: Math.round(infos.get('curve')?.defaultValue ?? 0),
       onChange: (index) => {
         curCurve = index;
         activePreset = -1;
@@ -499,6 +513,25 @@ export default class PocketProdBeatGateMatrixPlugin extends WebAudioModule {
       readoutMain.textContent = `${Math.round(valueOf('tempo', 120))} BPM · ${CURVE_LABELS[curCurve]} · ${gates.reduce((a, b) => a + b, 0)}/16 OPEN`;
       readoutTag.textContent = activePreset >= 0 ? PRESETS[activePreset].name.toUpperCase() : 'CUSTOM';
     };
+
+    // Register the 16 canvas-editable gate steps with the plugin preset bar so presets restore the full pattern.
+    const gateDefaults = [1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0];
+    for (let i = 0; i < 16; i++) {
+      const idx = i;
+      registerPluginPresetControl(node, {
+        paramId: `g${idx}`,
+        defaultValue: Number(infos.get(`g${idx}`)?.defaultValue ?? gateDefaults[idx]),
+        getValue: () => gates[idx],
+        apply: (value) => {
+          const next = value >= 0.5 ? 1 : 0;
+          gates[idx] = next;
+          activePreset = -1;
+          send(`g${idx}`, next);
+          paintPresets();
+          updateReadout();
+        },
+      });
+    }
 
     // Compact readout strip.
     const strip = document.createElement('div');

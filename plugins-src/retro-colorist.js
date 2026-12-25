@@ -535,6 +535,17 @@ export default class PocketProdRetroColoristPlugin extends WebAudioModule {
       accent: ACCENT,
       variant: 'obsidian',
       screws: true,
+      presetId: DESCRIPTOR.identifier,
+      presets: [
+        { name: 'VHS Nostalgia', values: { magnitude: 0.72, noiseOn: 1, noise: 0.4, noiseType: 1, wobbleOn: 1, wobble: 0.55, distortOn: 1, distort: 0.3, digitalOn: 1, digital: 0.3, spaceOn: 0, space: 0.25, spaceType: 1, magneticOn: 1, magnetic: 0.45 } },
+        { name: 'Dusty Vinyl 1970', values: { magnitude: 0.62, noiseOn: 1, noise: 0.55, noiseType: 0, wobbleOn: 1, wobble: 0.3, distortOn: 1, distort: 0.2, digitalOn: 0, digital: 0.1, spaceOn: 0, space: 0.2, spaceType: 0, magneticOn: 1, magnetic: 0.3 } },
+        { name: 'Vinyl Warmth', values: { magnitude: 0.55, noiseOn: 1, noise: 0.35, noiseType: 0, wobbleOn: 1, wobble: 0.22, distortOn: 1, distort: 0.22, digitalOn: 0, digital: 0.15, spaceOn: 0, space: 0.25, spaceType: 0, magneticOn: 1, magnetic: 0.28 } },
+        { name: 'Cassette Haze', values: { magnitude: 0.72, noiseOn: 1, noise: 0.38, noiseType: 1, wobbleOn: 1, wobble: 0.5, distortOn: 1, distort: 0.35, digitalOn: 1, digital: 0.15, spaceOn: 1, space: 0.35, spaceType: 0, magneticOn: 1, magnetic: 0.4 } },
+        { name: 'Lo-Fi Radio', values: { magnitude: 0.8, noiseOn: 1, noise: 0.25, noiseType: 1, wobbleOn: 0, wobble: 0.15, distortOn: 1, distort: 0.6, digitalOn: 1, digital: 0.5, spaceOn: 0, space: 0.15, spaceType: 1, magneticOn: 1, magnetic: 0.3 } },
+        { name: 'Broken VHS', values: { magnitude: 0.88, noiseOn: 1, noise: 0.55, noiseType: 1, wobbleOn: 1, wobble: 0.8, distortOn: 1, distort: 0.45, digitalOn: 1, digital: 0.6, spaceOn: 1, space: 0.55, spaceType: 1, magneticOn: 1, magnetic: 0.55 } },
+        { name: 'Bedroom Pop', values: { magnitude: 0.5, noiseOn: 0, noise: 0.2, noiseType: 0, wobbleOn: 1, wobble: 0.22, distortOn: 1, distort: 0.18, digitalOn: 0, digital: 0.12, spaceOn: 1, space: 0.4, spaceType: 1, magneticOn: 0, magnetic: 0.15 } },
+        { name: 'Cassette Demo', values: { magnitude: 0.66, noiseOn: 1, noise: 0.45, noiseType: 1, wobbleOn: 1, wobble: 0.42, distortOn: 1, distort: 0.4, digitalOn: 0, digital: 0.12, spaceOn: 0, space: 0.2, spaceType: 0, magneticOn: 1, magnetic: 0.38 } },
+      ],
     });
     const root = plate.root;
     const body = plate.body;
@@ -811,6 +822,9 @@ export default class PocketProdRetroColoristPlugin extends WebAudioModule {
       const bypass = createSwitch('Bypass', ['Bypass', 'Active'], state.on ? 1 : 0, {
         accent: def.color,
         ariaLabel: `${def.title} bypass`,
+        node,
+        paramId: `${def.id}On`,
+        defaultIndex: Math.round(infos.get(`${def.id}On`)?.defaultValue ?? 1),
         onChange: (index) => {
           moduleState[def.id].on = index === 1;
           send(`${def.id}On`, index);
@@ -845,6 +859,9 @@ export default class PocketProdRetroColoristPlugin extends WebAudioModule {
           variant: 'key',
           columns: Math.max(2, choices.length),
           ariaLabel: `${def.title} type`,
+          node,
+          paramId: def.typeId,
+          defaultIndex: Math.round(infos.get(def.typeId)?.defaultValue ?? 0),
           onChange: (index) => {
             moduleState[def.id].choice = index;
             send(def.typeId, index);

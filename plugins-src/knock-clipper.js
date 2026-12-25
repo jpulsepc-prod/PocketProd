@@ -236,6 +236,17 @@ export default class PocketProdKnockClipperPlugin extends WebAudioModule {
       accent: ACCENT,
       variant: 'black',
       screws: true,
+      presetId: DESCRIPTOR.identifier,
+      presets: [
+        { name: 'Master Soft Clip', values: { threshold: -2.5, knee: 0.95, drive: 1.5, ceiling: -0.3 } },
+        { name: 'Trunk Rattle 808', values: { threshold: -9, knee: 0.25, drive: 12, ceiling: -0.6 } },
+        { name: '808 Clip', values: { threshold: -8, knee: 0.35, drive: 10, ceiling: -0.5 } },
+        { name: 'Drum Punch', values: { threshold: -6, knee: 0.5, drive: 6, ceiling: -0.2 } },
+        { name: 'Hard Ceiling', values: { threshold: -12, knee: 0.05, drive: 14, ceiling: -1 } },
+        { name: 'Master Safety', values: { threshold: -1.5, knee: 0.9, drive: 0, ceiling: -0.1 } },
+        { name: 'Soft Glue', values: { threshold: -3, knee: 0.85, drive: 2, ceiling: -0.3 } },
+        { name: 'Vocal Clip', values: { threshold: -12, knee: 0.8, drive: 7, ceiling: -1.5 } },
+      ],
     });
     const root = plate.root;
     const body = plate.body;

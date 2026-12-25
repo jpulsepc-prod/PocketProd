@@ -292,6 +292,18 @@ export default class PocketProdDecapDrivePlugin extends WebAudioModule {
       accent: ACCENT,
       variant: 'console',
       screws: true,
+      presetId: DESCRIPTOR.identifier,
+      presets: [
+        { name: 'Console A', values: { style: 0, drive: 0.35, punish: 0, thump: 0.25, tone: 0, mix: 1 } },
+        { name: 'Tube E', values: { style: 1, drive: 0.5, punish: 0, thump: 0.35, tone: 0.15, mix: 1 } },
+        { name: 'Neve N', values: { style: 2, drive: 0.4, punish: 0, thump: 0.2, tone: -0.1, mix: 0.9 } },
+        { name: 'Tape T', values: { style: 3, drive: 0.55, punish: 0, thump: 0.3, tone: -0.25, mix: 1 } },
+        { name: 'Punish P', values: { style: 4, drive: 0.8, punish: 1, thump: 0.6, tone: 0.2, mix: 1 } },
+        { name: 'Tube Warmth', values: { style: 1, drive: 0.42, punish: 0, thump: 0.45, tone: -0.2, mix: 1 } },
+        { name: 'Punish Distortion', values: { style: 4, drive: 0.9, punish: 1, thump: 0.5, tone: 0.35, mix: 1 } },
+        { name: 'Snare Smash', values: { style: 0, drive: 0.62, punish: 0, thump: 0.5, tone: 0.25, mix: 0.85 } },
+        { name: 'Master Glue', values: { style: 2, drive: 0.3, punish: 0, thump: 0.15, tone: 0.05, mix: 0.7 } },
+      ],
     });
     const root = plate.root;
     const body = plate.body;
@@ -342,6 +354,9 @@ export default class PocketProdDecapDrivePlugin extends WebAudioModule {
       variant: 'push',
       columns: 5,
       ariaLabel: 'Decap Drive console style',
+      node,
+      paramId: 'style',
+      defaultIndex: Math.round(infos.get('style')?.defaultValue ?? 0),
       onChange: (index) => {
         curStyle = index;
         send('style', index);
@@ -356,6 +371,9 @@ export default class PocketProdDecapDrivePlugin extends WebAudioModule {
       variant: 'key',
       columns: 2,
       ariaLabel: 'Punish mode',
+      node,
+      paramId: 'punish',
+      defaultIndex: Math.round(infos.get('punish')?.defaultValue ?? 0),
       onChange: (index) => {
         curPunish = index;
         send('punish', index);

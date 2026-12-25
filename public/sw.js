@@ -1,7 +1,7 @@
 /* PocketProd. offline shell: network-first for navigation, cache-first for built assets and local WAM plugins. */
 importScripts('wam-sw-core.js');
 
-const CACHE = 'pocketprod-shell-v3';
+const CACHE = 'pocketprod-shell-v11-fl-studio';
 
 // Responses stored in the cache keep the original transfer headers (content-encoding, vary). Some
 // proxies compress files and add "vary: Origin", which breaks module imports served from the cache

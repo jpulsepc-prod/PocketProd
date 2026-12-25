@@ -1,10 +1,10 @@
-import { DRUM_KITS, SYNTH_PRESETS } from '../presets';
+import { DRUM_KITS } from '../presets';
 import { DRUM_VOICES } from '../types';
 import { icon } from './icons';
 import { escapeHtml } from './markup';
 
 export type BrowserMainTab = 'sounds' | 'plugins';
-export type BrowserRoot = 'stock' | 'library' | 'kits' | 'presets';
+export type BrowserRoot = 'stock' | 'library' | 'kits';
 export type SoundPadMode = 'auto' | 'kick' | 'snare' | 'clap' | 'hat' | 'timeline';
 
 export interface SoundItemView {
@@ -46,17 +46,17 @@ export interface SoundBrowserView {
 }
 
 const FOLDER_COLORS: Record<string, string> = {
-  Kicks: '#A3E635',
-  '808s': '#8B5CF6',
-  Snares: '#FB923C',
-  'Hi-Hats': '#22D3EE',
-  'Claps & Percs': '#F472B6',
-  'FX & Risers': '#8B5CF6',
+  Kicks: '#4ADE80',
+  '808s': '#FF8800',
+  Snares: '#FFC83D',
+  'Hi-Hats': '#7FD3FF',
+  'Claps & Percs': '#FFB259',
+  'FX & Risers': '#FF9A2E',
   Unsorted: '#94A3B8',
 };
 
 export function folderColor(name: string): string {
-  return FOLDER_COLORS[name] ?? '#22D3EE';
+  return FOLDER_COLORS[name] ?? '#FF8800';
 }
 
 function soundRowMarkup(item: SoundItemView, playing: boolean): string {
@@ -106,22 +106,9 @@ function kitPreview(steps: boolean[][]): string {
   }).join('')}</div>`;
 }
 
-function presetCard(kindLabel: string, preset: (typeof SYNTH_PRESETS)[number], confirm: string | null): string {
-  const armed = confirm === `synth:${preset.id}`;
-  return `<article class="preset-card preset-card--synth">
-    <div class="preset-info">
-      <span class="preset-kind">${kindLabel}</span>
-      <span class="preset-name">${escapeHtml(preset.name)}</span>
-      <span class="preset-desc">${escapeHtml(preset.description)}</span>
-      <span class="preset-meta">${preset.notes.length} note${preset.notes.length === 1 ? '' : 's'} · 16-step riff</span>
-    </div>
-    <button type="button" class="btn btn--soft btn--sm ${armed ? 'is-armed' : ''}" data-browser="apply-synth" data-id="${escapeHtml(preset.id)}">${armed ? 'Replace?' : 'Apply'}</button>
-  </article>`;
-}
-
-function folderHeadMarkup(folder: 'kits' | 'presets', title: string, note: string, collapsed: boolean): string {
-  return `<button type="button" class="sb-folder-toggle" data-sb="toggle-preset-folder" data-folder="${folder}" aria-expanded="${!collapsed}" aria-controls="sbPresetFolderBody" title="Show or hide ${escapeHtml(title)}">
-    <span class="sb-folder-toggle-icon">${icon(folder === 'kits' ? 'grid' : 'sliders', 17)}</span>
+function folderHeadMarkup(title: string, note: string, collapsed: boolean): string {
+  return `<button type="button" class="sb-folder-toggle" data-sb="toggle-preset-folder" data-folder="kits" aria-expanded="${!collapsed}" aria-controls="sbPresetFolderBody" title="Show or hide ${escapeHtml(title)}">
+    <span class="sb-folder-toggle-icon">${icon('grid', 17)}</span>
     <span class="sb-folder-toggle-text"><strong>${escapeHtml(title)}</strong><span>${note}</span></span>
     <span class="sb-folder-chevron" aria-hidden="true">${icon('chevronDown', 16)}</span>
   </button>`;
@@ -146,32 +133,7 @@ function kitsFolderMarkup(view: SoundBrowserView, query: string): string {
       }).join('')}</div>`
     : `<div class="sb-empty sb-empty--small"><span class="sb-empty-icon">${icon('search', 24)}</span><strong>No drum kits found</strong><span>Try another name.</span></div>`;
   return `<section class="sb-folder-accordion ${collapsed ? '' : 'is-open'}" data-preset-folder="kits">
-    ${folderHeadMarkup('kits', 'Drum Kits', escapeHtml(note), collapsed)}
-    ${collapsed ? '' : `<div class="sb-folder-body" id="sbPresetFolderBody">${body}</div>`}
-  </section>`;
-}
-
-function presetsFolderMarkup(view: SoundBrowserView, query: string): string {
-  const presets = SYNTH_PRESETS.filter((preset) => !query || preset.name.toLowerCase().includes(query) || preset.description.toLowerCase().includes(query) || preset.kind.includes(query));
-  const collapsed = view.collapsedFolders.has('presets');
-  const count = `${presets.length} preset${presets.length === 1 ? '' : 's'}`;
-  const note = `${count} · Apply replaces notes in Bass or Lead`;
-  const groups = (['bass', 'lead'] as const)
-    .map((kind) => {
-      const items = presets.filter((preset) => preset.kind === kind);
-      if (items.length === 0) return '';
-      const label = kind === 'bass' ? 'Bass' : 'Lead';
-      return `<div class="preset-group">
-        <h4>${label}<span>${items.length}</span></h4>
-        <div class="preset-list">${items.map((preset) => presetCard(label, preset, view.confirm)).join('')}</div>
-      </div>`;
-    })
-    .join('');
-  const body = presets.length
-    ? `<div class="preset-groups">${groups}</div>`
-    : `<div class="sb-empty sb-empty--small"><span class="sb-empty-icon">${icon('search', 24)}</span><strong>No synth presets found</strong><span>Try another name.</span></div>`;
-  return `<section class="sb-folder-accordion ${collapsed ? '' : 'is-open'}" data-preset-folder="presets">
-    ${folderHeadMarkup('presets', 'Synth Presets', escapeHtml(note), collapsed)}
+    ${folderHeadMarkup('Drum Kits', escapeHtml(note), collapsed)}
     ${collapsed ? '' : `<div class="sb-folder-body" id="sbPresetFolderBody">${body}</div>`}
   </section>`;
 }
@@ -188,9 +150,8 @@ function addFolderFormMarkup(view: SoundBrowserView): string {
 export function soundBrowserMarkup(view: SoundBrowserView): string {
   const query = view.search.trim().toLowerCase();
 
-  // Built-in folders inside the Sounds tab: Drum Kits and Synth Presets.
+  // Built-in Drum Kits folder inside the Sounds tab.
   if (view.root === 'kits') return kitsFolderMarkup(view, query);
-  if (view.root === 'presets') return presetsFolderMarkup(view, query);
 
   // First launch: the stock WAV library is still generating locally.
   if (view.root === 'stock' && view.loading && view.totalCount === 0 && query.length === 0) {

@@ -3,7 +3,7 @@
  * Source for /plugins/filter/index.js. Bundled with @webaudiomodules/sdk by scripts/build-plugins.mjs.
  */
 import { WebAudioModule, WamNode, addFunctionModule } from '@webaudiomodules/sdk';
-import { buildPluginGui } from './gui-kit.js';
+import { createFaceplate, createGrid, createKnob } from '../src/audio/wamGuiKit.ts';
 
 const DESCRIPTOR = {
   identifier: 'com.riffbox.wam.filter',
@@ -167,11 +167,55 @@ export default class RiffboxFilterPlugin extends WebAudioModule {
   }
 
   async createGui() {
-    return buildPluginGui(this, {
+    const node = this.audioNode;
+    let infoMap = {};
+    let values = {};
+    try {
+      const [rawInfo, rawValues] = await Promise.all([node.getParameterInfo(), node.getParameterValues(false)]);
+      infoMap = rawInfo || {};
+      values = rawValues || {};
+    } catch (err) {
+      console.warn('Filter GUI could not read parameters', err);
+    }
+    const infos = new Map();
+    for (const info of Object.values(infoMap)) {
+      if (!info || typeof info !== 'object') continue;
+      const id = typeof info.id === 'string' && info.id ? info.id : '';
+      if (id) infos.set(id, { ...info, id });
+    }
+    const initial = (id) => {
+      const v = values[id]?.value;
+      return Number.isFinite(v) ? v : infos.get(id)?.defaultValue ?? 0;
+    };
+
+    const face = createFaceplate({
       title: 'Filter',
-      accent: '#8ab4ff',
+      subtitle: 'RESONANT LOW-PASS',
       tagline: 'Low-pass sweep. Lower Cutoff for a darker sound.',
+      accent: '#8ab4ff',
+      variant: 'obsidian',
+      presetId: DESCRIPTOR.identifier,
+      presets: [
+        { name: 'Warm Low Pass', values: { cutoff: 900, resonance: 1.6, mix: 1 } },
+        { name: 'Squelch', values: { cutoff: 1600, resonance: 9.5, mix: 1 } },
+        { name: 'Telephone', values: { cutoff: 2400, resonance: 4, mix: 1 } },
+        { name: 'Half Open', values: { cutoff: 520, resonance: 2.4, mix: 0.6 } },
+        { name: 'Acid Line', values: { cutoff: 1200, resonance: 12, mix: 1 } },
+        { name: 'Dark Dub', values: { cutoff: 350, resonance: 5.5, mix: 1 } },
+        { name: 'High Cut Lo-Fi', values: { cutoff: 1800, resonance: 1.2, mix: 0.85 } },
+        { name: 'Sub Focus', values: { cutoff: 180, resonance: 7, mix: 0.9 } },
+        { name: 'Bright Sweep', values: { cutoff: 4200, resonance: 2.2, mix: 0.7 } },
+      ],
     });
+    const grid = createGrid(3, { gap: '8px', narrowCols: 1 });
+    for (const id of ['cutoff', 'resonance', 'mix']) {
+      const info = infos.get(id);
+      if (!info) continue;
+      const knob = createKnob(node, info, initial(id), { accent: '#8ab4ff', size: 64, cap: 'obsidian' });
+      grid.appendChild(knob.el);
+    }
+    face.body.appendChild(grid);
+    return face.root;
   }
 
   destroyGui(gui) {

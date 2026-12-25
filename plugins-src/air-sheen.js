@@ -289,6 +289,16 @@ export default class PocketProdAirSheenPlugin extends WebAudioModule {
       accent: '#0ea5e9',
       variant: 'silver',
       screws: true,
+      presetId: DESCRIPTOR.identifier,
+      presets: [
+        { name: 'Silk Top', values: { midAir: 0.35, highAir: 0.25, trim: 0 } },
+        { name: 'Crisp Vocal', values: { midAir: 0.6, highAir: 0.45, trim: -1 } },
+        { name: 'Sparkle Master', values: { midAir: 0.5, highAir: 0.7, trim: -2 } },
+        { name: 'Dark Dehaze', values: { midAir: 0.65, highAir: 0.15, trim: 0 } },
+        { name: 'Air Lift', values: { midAir: 0.8, highAir: 0.85, trim: -3 } },
+        { name: 'Vocal Air & Presence', values: { midAir: 0.75, highAir: 0.5, trim: -1.5 } },
+        { name: 'Lo-Fi Revival', values: { midAir: 0.55, highAir: 0.6, trim: 0.5 } },
+      ],
     });
     const root = plate.root;
     const body = plate.body;

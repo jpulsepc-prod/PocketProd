@@ -69,6 +69,8 @@ export interface WamRuntime {
   setParam(id: string, value: number): Promise<void>;
   setParams(values: WamParamValueMap): Promise<void>;
   scheduleAutomation(id: string, value: number, time: number): void;
+  /** Applies lane automation: schedules a sample-accurate event, or sets the value now when events are unavailable. */
+  automate(id: string, value: number, time: number): void;
   sendMidi(bytes: [number, number, number], time: number): void;
   noteOn(pitch: number, velocity: number, time: number): void;
   noteOff(pitch: number, time: number): void;
@@ -821,6 +823,14 @@ export async function instantiateWam(
       } catch (err) {
         console.warn('WAM scheduleAutomation failed (isolated)', url, err);
       }
+    },
+    automate(id, value, time) {
+      if (runtime.canAutomate) {
+        runtime.scheduleAutomation(id, value, time);
+        return;
+      }
+      // Plugins without an automation event input still follow the lane through setParameterValues.
+      void runtime.setParam(id, value).catch(() => undefined);
     },
     sendMidi(bytes, time) {
       scheduleMidi(bytes, time);

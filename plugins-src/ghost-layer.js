@@ -377,6 +377,17 @@ export default class PocketProdGhostLayerPlugin extends WebAudioModule {
       accent: '#c084fc',
       variant: 'purple',
       screws: true,
+      presetId: DESCRIPTOR.identifier,
+      presets: [
+        { name: 'Wide Underground Double', values: { width: 0.82, detune: 16, haas: 22, lowCut: 130, mix: 0.55 } },
+        { name: 'Natural Emo Rap', values: { width: 0.5, detune: 9, haas: 14, lowCut: 160, mix: 0.38 } },
+        { name: 'Clean Pop Polish', values: { width: 0.62, detune: 10, haas: 16, lowCut: 150, mix: 0.45 } },
+        { name: 'Emo Rap Double', values: { width: 0.7, detune: 13, haas: 20, lowCut: 120, mix: 0.5 } },
+        { name: 'Wide Trap Ad-Lib', values: { width: 0.95, detune: 20, haas: 30, lowCut: 100, mix: 0.65 } },
+        { name: 'Mono-Safe Pop Stack', values: { width: 0.35, detune: 7, haas: 11, lowCut: 190, mix: 0.45 } },
+        { name: 'Subtle Country Double', values: { width: 0.52, detune: 8.5, haas: 15, lowCut: 170, mix: 0.34 } },
+        { name: 'Hyperpop Stack', values: { width: 0.9, detune: 23, haas: 28, lowCut: 110, mix: 0.7 } },
+      ],
     });
     const root = plate.root;
     const body = plate.body;

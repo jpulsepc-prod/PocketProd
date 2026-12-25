@@ -396,6 +396,17 @@ export default class PocketProdSliceLoop16Plugin extends WebAudioModule {
       accent: ACCENT,
       variant: 'obsidian',
       screws: true,
+      presetId: DESCRIPTOR.identifier,
+      presets: [
+        { name: 'Classic', values: { tempo: 120, mix: 1, s0: 0, s1: 0, s2: 1, s3: 0, s4: 0, s5: 2, s6: 0, s7: 0, s8: 0, s9: 0, s10: 1, s11: 0, s12: 0, s13: 3, s14: 0, s15: 4 } },
+        { name: 'Stutter', values: { tempo: 120, mix: 1, s0: 0, s1: 2, s2: 2, s3: 2, s4: 0, s5: 2, s6: 2, s7: 2, s8: 0, s9: 2, s10: 2, s11: 2, s12: 0, s13: 2, s14: 2, s15: 2 } },
+        { name: 'Reverse Swell', values: { tempo: 120, mix: 0.9, s0: 1, s1: 0, s2: 1, s3: 0, s4: 0, s5: 1, s6: 0, s7: 0, s8: 1, s9: 0, s10: 1, s11: 0, s12: 0, s13: 1, s14: 0, s15: 0 } },
+        { name: 'Filter Chop', values: { tempo: 120, mix: 0.9, s0: 4, s1: 4, s2: 0, s3: 4, s4: 0, s5: 4, s6: 4, s7: 0, s8: 4, s9: 0, s10: 4, s11: 4, s12: 0, s13: 4, s14: 0, s15: 4 } },
+        { name: 'Tape Stop Hits', values: { tempo: 120, mix: 1, s0: 0, s1: 3, s2: 0, s3: 0, s4: 1, s5: 0, s6: 3, s7: 0, s8: 0, s9: 3, s10: 0, s11: 2, s12: 0, s13: 3, s14: 0, s15: 4 } },
+        { name: 'Glitch Fill', values: { tempo: 120, mix: 1, s0: 0, s1: 0, s2: 2, s3: 2, s4: 0, s5: 2, s6: 0, s7: 1, s8: 1, s9: 0, s10: 2, s11: 2, s12: 3, s13: 2, s14: 4, s15: 2 } },
+        { name: '1/4 Slice', values: { tempo: 120, mix: 0.95, s0: 0, s1: 0, s2: 0, s3: 0, s4: 4, s5: 0, s6: 1, s7: 0, s8: 0, s9: 0, s10: 0, s11: 0, s12: 4, s13: 0, s14: 1, s15: 0 } },
+        { name: 'Gate Chop', values: { tempo: 120, mix: 1, s0: 0, s1: 3, s2: 0, s3: 3, s4: 0, s5: 0, s6: 3, s7: 0, s8: 3, s9: 0, s10: 0, s11: 3, s12: 0, s13: 3, s14: 0, s15: 4 } },
+      ],
     });
     const root = plate.root;
     const body = plate.body;
@@ -473,6 +484,7 @@ export default class PocketProdSliceLoop16Plugin extends WebAudioModule {
         for (let i = 0; i < 16; i++) patch[`s${i}`] = steps[i];
         sendMany(patch);
         modeRow.setIndex(steps[selectedStep]);
+        syncStepRows();
         modeTitle.textContent = `Step ${String(selectedStep + 1).padStart(2, '0')} Mode`;
         paintPresets();
         updateStrip();
@@ -493,11 +505,33 @@ export default class PocketProdSliceLoop16Plugin extends WebAudioModule {
         steps[selectedStep] = index;
         activePreset = -1;
         send('s' + selectedStep, index);
+        syncStepRows();
         paintPresets();
         updateStrip();
       },
     });
     body.appendChild(modeRow.el);
+
+    // Hidden per-step proxy rows: let the built-in preset bar read and apply every step parameter.
+    const stepRows = steps.map((value, idx) => createButtonRow(STEP_SHORT, value, {
+      accent: ACCENT,
+      variant: 'key',
+      columns: 5,
+      ariaLabel: `Step ${idx + 1} mode`,
+      node,
+      paramId: `s${idx}`,
+      defaultIndex: Math.round(infos.get(`s${idx}`)?.defaultValue ?? value),
+      onChange: (index) => {
+        steps[idx] = index;
+        activePreset = -1;
+        if (idx === selectedStep) modeRow.setIndex(index);
+        paintPresets();
+        updateStrip();
+      },
+    }));
+    const syncStepRows = () => {
+      for (let i = 0; i < stepRows.length; i++) stepRows[i].setIndex(steps[i]);
+    };
 
     if (infos.get('tempo')) infos.get('tempo').format = (v) => `${Math.round(v)} BPM`;
     if (infos.get('mix')) infos.get('mix').format = (v) => `${Math.round(v * 100)}%`;
@@ -542,6 +576,7 @@ export default class PocketProdSliceLoop16Plugin extends WebAudioModule {
         if (idx >= 0 && idx < 16) {
           steps[idx] = Math.max(0, Math.min(4, Math.round(value)));
           activePreset = -1;
+          stepRows[idx].setIndex(steps[idx]);
           if (idx === selectedStep) modeRow.setIndex(steps[idx]);
           paintPresets();
           updateStrip();
@@ -582,6 +617,7 @@ export default class PocketProdSliceLoop16Plugin extends WebAudioModule {
       if (steps[idx] === dragMode) return;
       steps[idx] = dragMode;
       activePreset = -1;
+      stepRows[idx].setIndex(dragMode);
       send('s' + idx, dragMode);
       if (idx === selectedStep) modeRow.setIndex(dragMode);
       paintPresets();
@@ -594,6 +630,7 @@ export default class PocketProdSliceLoop16Plugin extends WebAudioModule {
       dragMode = (steps[idx] + 1) % 5;
       steps[idx] = dragMode;
       activePreset = -1;
+      stepRows[idx].setIndex(dragMode);
       dragLast = idx;
       dragging = true;
       try { canvas.setPointerCapture(event.pointerId); } catch { /* Optional. */ }

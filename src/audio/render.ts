@@ -1,7 +1,8 @@
 import { INSERT_SLOTS, STEPS_PER_BAR, type InsertSlot, type Project, type Track } from '../types';
 import { barSeconds, clamp, isTrackAudible } from '../project';
-import { buildMixGraph, type MixGraph } from './graph';
-import { stepEventsForAudibleTracks } from './sequencer';
+import { buildMixGraph, gainForVolume, type MixGraph } from './graph';
+import { activeAutomationBindings, stepEventsForAudibleTracks, type ActiveAutomationBinding } from './sequencer';
+import { automationLaneValueAt } from './automation';
 import { createNoiseBuffer, triggerDrum, triggerNote } from './synth';
 import { createBufferFromMic, encodeWav } from './wav';
 import { instantiateWam, type WamRuntime } from './wam';
@@ -2201,10 +2202,64 @@ function wireTrackInserts(graph: MixGraph, trackId: string, stages: EffectStage[
   tail.connect(insertOut);
 }
 
-function scheduleOfflineAutomation(stage: OfflineWamStage, projectSec: number, bpm: number): void {
+/** Schedules volume and pan automation curves on the offline mixer GainNodes and StereoPannerNodes. */
+function scheduleOfflineLaneMixAutomation(graph: MixGraph, project: Project, durationSec: number): void {
+  const bindings = activeAutomationBindings(project).filter((binding) => binding.kind === 'volume' || binding.kind === 'pan');
+  if (bindings.length === 0) return;
+  const step = Math.max(1 / 128, durationSec / 4000);
+  for (const binding of bindings) {
+    const track = project.tracks.find((item) => item.id === binding.trackId);
+    if (!track) continue;
+    const audible = isTrackAudible(project, track.id);
+    const param = binding.kind === 'volume' ? graph.faders.get(track.id)?.gain : graph.panners.get(track.id)?.pan;
+    if (!param) continue;
+    let started = false;
+    const samples = Math.ceil(durationSec / step);
+    for (let index = 0; index <= samples; index++) {
+      const time = Math.min(durationSec, index * step);
+      const beat = (time * project.bpm) / 60;
+      const value = automationLaneValueAt(binding.lane, beat);
+      if (value === null) continue;
+      const target = binding.kind === 'volume' ? (audible ? gainForVolume(value) : 0) : clamp(value * 2 - 1, -1, 1);
+      if (!started) {
+        param.setValueAtTime(target, time);
+        started = true;
+      } else {
+        param.linearRampToValueAtTime(target, time);
+      }
+    }
+  }
+}
+
+/** Schedules WAM insert parameter automation curves on the offline plugin runtime. */
+function scheduleOfflineLaneWamAutomation(
+  stage: OfflineWamStage,
+  bindings: ActiveAutomationBinding[],
+  durationSec: number,
+  bpm: number,
+): void {
+  const { runtime } = stage;
+  if (!runtime.canAutomate || bindings.length === 0) return;
+  const step = Math.max(1 / 64, durationSec / 2048);
+  for (const binding of bindings) {
+    const spec = runtime.specById.get(binding.paramId);
+    if (!spec) continue;
+    let scheduled = 0;
+    for (let time = 0; time < durationSec && scheduled < 4096; time += step) {
+      const beat = (time * bpm) / 60;
+      const value = automationLaneValueAt(binding.lane, beat);
+      if (value === null) continue;
+      runtime.scheduleAutomation(binding.paramId, paramDenormalize(spec, value), time);
+      scheduled++;
+    }
+  }
+}
+
+function scheduleOfflineAutomation(stage: OfflineWamStage, projectSec: number, bpm: number, excludeParamIds: Set<string> = new Set()): void {
   const { runtime, slot } = stage;
   if (!runtime.canAutomate || !slot.automation) return;
   for (const [paramId, binding] of Object.entries(slot.automation)) {
+    if (excludeParamIds.has(paramId)) continue;
     const spec = runtime.specById.get(paramId);
     if (!spec) continue;
     const center = slot.params?.[paramId] ?? spec.defaultValue;
@@ -2230,6 +2285,8 @@ export async function renderProjectToWav(project: Project, sampleRate: number): 
   const offline = new OfflineAudioContext(2, length, sampleRate);
 
   const graph = buildMixGraph(offline, project, offline.destination, false);
+  const laneBindings = activeAutomationBindings(project);
+  scheduleOfflineLaneMixAutomation(graph, project, projectSec + TAIL_SECONDS);
   const noise = createNoiseBuffer(offline);
   const wamRuntimes: WamRuntime[] = [];
   const instrumentRuntimes = new Map<string, WamRuntime>();
@@ -2257,6 +2314,22 @@ export async function renderProjectToWav(project: Project, sampleRate: number): 
       for (let i = 0; i < INSERT_SLOTS; i++) {
         const slot = slots[i] ?? null;
         if (!slot || slot.bypassed || !slot.source) continue;
+        const slotLaneBindings = laneBindings.filter(
+          (binding) => binding.trackId === track.id && binding.kind === 'insert' && binding.slotIndex === i,
+        );
+        const laneParamIds = new Set(slotLaneBindings.map((binding) => binding.paramId));
+        // A slot with lane automation runs the real WAM 2.0 plugin offline so its knobs can move.
+        if (slotLaneBindings.length > 0) {
+          const automatedRuntime = await loadOfflineWam(offline, slot);
+          if (automatedRuntime) {
+            wamRuntimes.push(automatedRuntime);
+            const wamStage: OfflineWamStage = { input: automatedRuntime.node, output: automatedRuntime.node, runtime: automatedRuntime, slot };
+            stages.push(wamStage);
+            scheduleOfflineAutomation(wamStage, projectSec, project.bpm, laneParamIds);
+            scheduleOfflineLaneWamAutomation(wamStage, slotLaneBindings, projectSec + TAIL_SECONDS, project.bpm);
+            continue;
+          }
+        }
         const native = buildNativeInsert(offline, slot, project.bpm, projectSec);
         if (native) {
           stages.push(native);
@@ -2267,7 +2340,8 @@ export async function renderProjectToWav(project: Project, sampleRate: number): 
         wamRuntimes.push(runtime);
         const wamStage: OfflineWamStage = { input: runtime.node, output: runtime.node, runtime, slot };
         stages.push(wamStage);
-        scheduleOfflineAutomation(wamStage, projectSec, project.bpm);
+        scheduleOfflineAutomation(wamStage, projectSec, project.bpm, laneParamIds);
+        scheduleOfflineLaneWamAutomation(wamStage, slotLaneBindings, projectSec + TAIL_SECONDS, project.bpm);
       }
       if (stages.length > 0) wireTrackInserts(graph, track.id, stages);
     }

@@ -579,6 +579,17 @@ export default class PocketProdPlanterraTunePlugin extends WebAudioModule {
       tagline: 'Instant scale snap with amber target tracking, blue voice tracking and tactile metallic controls.',
       variant: 'silver',
       accent: ACCENT,
+      presetId: DESCRIPTOR.identifier,
+      presets: [
+        { name: 'Hard Melodic Trap (0ms)', values: { key: 0, scale: 2, retune: 0, flexTune: 0.04, vibrato: 0, throat: 0, tracking: 0 } },
+        { name: 'Natural Emo Rap', values: { key: 0, scale: 2, retune: 32, flexTune: 0.55, vibrato: 0.42, throat: 0, tracking: 1 } },
+        { name: 'Clean Pop Polish', values: { key: 0, scale: 1, retune: 12, flexTune: 0.32, vibrato: 0.25, throat: 0.5, tracking: 1 } },
+        { name: 'Classic Hard Tune', values: { key: 0, scale: 2, retune: 0, flexTune: 0.1, vibrato: 0.05, throat: -1, tracking: 0 } },
+        { name: 'Drill Snap Tune', values: { key: 0, scale: 2, retune: 0, flexTune: 0.02, vibrato: 0, throat: -3, tracking: 0 } },
+        { name: 'Modern Pop Tune', values: { key: 0, scale: 1, retune: 8, flexTune: 0.25, vibrato: 0.2, throat: 0.8, tracking: 1 } },
+        { name: 'Rage Hard Tune', values: { key: 0, scale: 2, retune: 0, flexTune: 0, vibrato: 0, throat: 2, tracking: 0 } },
+        { name: 'RnB Flex Lead', values: { key: 0, scale: 2, retune: 22, flexTune: 0.48, vibrato: 0.5, throat: 1, tracking: 1 } },
+      ],
     });
     const root = face.root;
     root.style.minWidth = '0';
@@ -680,6 +691,9 @@ export default class PocketProdPlanterraTunePlugin extends WebAudioModule {
       columns: 6,
       accent: ACCENT,
       ariaLabel: 'Key',
+      node,
+      paramId: 'key',
+      defaultIndex: 0,
       onChange: (index) => {
         keyIndex = index;
         send('key', keyIndex);
@@ -697,6 +711,9 @@ export default class PocketProdPlanterraTunePlugin extends WebAudioModule {
       columns: 2,
       accent: ACCENT,
       ariaLabel: 'Scale',
+      node,
+      paramId: 'scale',
+      defaultIndex: 2,
       onChange: (index) => {
         scaleIndex = index;
         send('scale', index);
@@ -714,6 +731,9 @@ export default class PocketProdPlanterraTunePlugin extends WebAudioModule {
       columns: 1,
       accent: BLUE,
       ariaLabel: 'Tracking',
+      node,
+      paramId: 'tracking',
+      defaultIndex: 0,
       onChange: (index) => {
         trackIndex = index;
         send('tracking', index);

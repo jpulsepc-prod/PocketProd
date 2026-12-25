@@ -621,6 +621,18 @@ export default class PocketProdPigmentGrainPlugin extends WebAudioModule {
       accent: ACCENT,
       variant: 'obsidian',
       screws: true,
+      presetId: DESCRIPTOR.identifier,
+      presets: [
+        { name: 'Granular Cloud', values: { engine: 1, sampleSource: 0, stockBank: 2, wtWave: 0, wtPos: 0.35, wtLevel: 0.5, wtDetune: 8, grainLevel: 0.86, grainSize: 150, density: 24, position: 0.3, spray: 0.55, grainPitch: 0, grainSpread: 0.9, subLevel: 0.22, subWave: 0, subOct: 0, f1Type: 0, f1Cutoff: 3200, f1Res: 0.22, f2Type: 2, f2Cutoff: 7200, f2Res: 0.12, filterRoute: 1, filterMix: 0.5, ampA: 0.22, ampD: 0.5, ampS: 0.75, ampR: 0.68, modA: 0.2, modD: 0.45, modS: 0.4, modR: 0.45, envAmt: 0.38, master: 0.78 } },
+        { name: 'FM Glass Keys', values: { engine: 2, sampleSource: 0, stockBank: 1, wtWave: 4, wtPos: 0.62, wtLevel: 0.55, wtDetune: 6, grainLevel: 0.7, grainSize: 70, density: 32, position: 0.08, spray: 0.15, grainPitch: 12, grainSpread: 0.65, subLevel: 0.12, subWave: 0, subOct: 0, f1Type: 0, f1Cutoff: 4800, f1Res: 0.28, f2Type: 2, f2Cutoff: 8200, f2Res: 0.15, filterRoute: 1, filterMix: 0.45, ampA: 0.004, ampD: 0.24, ampS: 0.06, ampR: 0.42, modA: 0.004, modD: 0.2, modS: 0.08, modR: 0.3, envAmt: 0.58, master: 0.8 } },
+        { name: 'Ambient Tape Pad', values: { engine: 2, sampleSource: 0, stockBank: 0, wtWave: 0, wtPos: 0.3, wtLevel: 0.48, wtDetune: 14, grainLevel: 0.76, grainSize: 200, density: 14, position: 0.22, spray: 0.42, grainPitch: 0, grainSpread: 0.88, subLevel: 0.28, subWave: 1, subOct: 0, f1Type: 0, f1Cutoff: 1500, f1Res: 0.2, f2Type: 2, f2Cutoff: 6200, f2Res: 0.12, filterRoute: 1, filterMix: 0.5, ampA: 0.42, ampD: 0.5, ampS: 0.84, ampR: 0.72, modA: 0.32, modD: 0.45, modS: 0.45, modR: 0.45, envAmt: 0.28, master: 0.78 } },
+        { name: 'Evolving Texture', values: { engine: 2, sampleSource: 0, stockBank: 3, wtWave: 1, wtPos: 0.5, wtLevel: 0.5, wtDetune: 18, grainLevel: 0.82, grainSize: 110, density: 20, position: 0.35, spray: 0.68, grainPitch: 0, grainSpread: 0.92, subLevel: 0.18, subWave: 0, subOct: 0, f1Type: 0, f1Cutoff: 2100, f1Res: 0.36, f2Type: 1, f2Cutoff: 3600, f2Res: 0.25, filterRoute: 0, filterMix: 0.35, ampA: 0.3, ampD: 0.5, ampS: 0.8, ampR: 0.62, modA: 0.26, modD: 0.5, modS: 0.35, modR: 0.4, envAmt: 0.6, master: 0.78 } },
+        { name: 'Wavetable Pad', values: { engine: 0, sampleSource: 0, stockBank: 0, wtWave: 0, wtPos: 0.35, wtLevel: 0.74, wtDetune: 14, grainLevel: 0.1, grainSize: 110, density: 16, position: 0.2, spray: 0.35, grainPitch: 0, grainSpread: 0.7, subLevel: 0.35, subWave: 1, subOct: 0, f1Type: 0, f1Cutoff: 1500, f1Res: 0.22, f2Type: 2, f2Cutoff: 6800, f2Res: 0.12, filterRoute: 1, filterMix: 0.5, ampA: 0.38, ampD: 0.45, ampS: 0.82, ampR: 0.55, modA: 0.35, modD: 0.4, modS: 0.45, modR: 0.4, envAmt: 0.3, master: 0.78 } },
+        { name: 'Deep Sub Bass', values: { engine: 0, sampleSource: 0, stockBank: 0, wtWave: 1, wtPos: 0.4, wtLevel: 0.7, wtDetune: 4, grainLevel: 0.1, grainSize: 110, density: 16, position: 0.2, spray: 0.3, grainPitch: 0, grainSpread: 0.6, subLevel: 0.82, subWave: 0, subOct: 1, f1Type: 0, f1Cutoff: 520, f1Res: 0.2, f2Type: 2, f2Cutoff: 3200, f2Res: 0.08, filterRoute: 0, filterMix: 0.35, ampA: 0.005, ampD: 0.3, ampS: 0.85, ampR: 0.16, modA: 0.005, modD: 0.2, modS: 0.25, modR: 0.2, envAmt: 0.35, master: 0.82 } },
+        { name: 'Choir Grain Pad', values: { engine: 2, sampleSource: 0, stockBank: 2, wtWave: 0, wtPos: 0.3, wtLevel: 0.35, wtDetune: 9, grainLevel: 0.78, grainSize: 180, density: 18, position: 0.25, spray: 0.4, grainPitch: 0, grainSpread: 0.9, subLevel: 0.25, subWave: 0, subOct: 0, f1Type: 0, f1Cutoff: 2200, f1Res: 0.2, f2Type: 2, f2Cutoff: 6800, f2Res: 0.12, filterRoute: 1, filterMix: 0.5, ampA: 0.25, ampD: 0.5, ampS: 0.8, ampR: 0.6, modA: 0.2, modD: 0.4, modS: 0.45, modR: 0.4, envAmt: 0.35, master: 0.78 } },
+        { name: 'Granular Pluck', values: { engine: 1, sampleSource: 0, stockBank: 1, wtWave: 0, wtPos: 0.3, wtLevel: 0.45, wtDetune: 6, grainLevel: 0.85, grainSize: 55, density: 34, position: 0.06, spray: 0.12, grainPitch: 12, grainSpread: 0.55, subLevel: 0.15, subWave: 0, subOct: 0, f1Type: 0, f1Cutoff: 3800, f1Res: 0.3, f2Type: 2, f2Cutoff: 7600, f2Res: 0.15, filterRoute: 1, filterMix: 0.45, ampA: 0.004, ampD: 0.2, ampS: 0.05, ampR: 0.32, modA: 0.004, modD: 0.16, modS: 0.06, modR: 0.24, envAmt: 0.55, master: 0.8 } },
+        { name: 'Hollow Drone', values: { engine: 2, sampleSource: 0, stockBank: 3, wtWave: 3, wtPos: 0.42, wtLevel: 0.42, wtDetune: 11, grainLevel: 0.72, grainSize: 240, density: 10, position: 0.45, spray: 0.5, grainPitch: -12, grainSpread: 0.85, subLevel: 0.4, subWave: 0, subOct: 0, f1Type: 0, f1Cutoff: 900, f1Res: 0.3, f2Type: 3, f2Cutoff: 2400, f2Res: 0.2, filterRoute: 0, filterMix: 0.3, ampA: 0.35, ampD: 0.5, ampS: 0.85, ampR: 0.7, modA: 0.3, modD: 0.45, modS: 0.5, modR: 0.4, envAmt: 0.3, master: 0.76 } },
+      ],
     });
     const root = plate.root;
     const body = plate.body;
@@ -704,6 +716,9 @@ export default class PocketProdPigmentGrainPlugin extends WebAudioModule {
         variant,
         columns: cols,
         ariaLabel: info.label || label || id,
+        node,
+        paramId: id,
+        defaultIndex: Math.round(info.defaultValue ?? 0),
         onChange: (index) => send(id, index),
       });
       choiceRows.set(id, row);

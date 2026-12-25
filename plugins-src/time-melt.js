@@ -359,6 +359,17 @@ export default class PocketProdTimeMeltPlugin extends WebAudioModule {
       accent: ACCENT,
       variant: 'black',
       screws: true,
+      presetId: DESCRIPTOR.identifier,
+      presets: [
+        { name: '1/2 Speed Trap Melody', values: { window: 4, tempo: 120, smooth: 0.35, band: 1, mix: 1 } },
+        { name: 'Classic Half-Time', values: { window: 3, tempo: 120, smooth: 0.45, band: 1, mix: 1 } },
+        { name: 'Quick Stutter', values: { window: 0, tempo: 120, smooth: 0.25, band: 0, mix: 0.85 } },
+        { name: 'Tape Echo Loop', values: { window: 2, tempo: 120, smooth: 0.6, band: 0, mix: 0.75 } },
+        { name: 'High Band Drift', values: { window: 4, tempo: 110, smooth: 0.55, band: 1, mix: 0.9 } },
+        { name: 'Frozen Wash', values: { window: 5, tempo: 100, smooth: 0.8, band: 0, mix: 1 } },
+        { name: 'Half-Time Drums', values: { window: 3, tempo: 120, smooth: 0.3, band: 0, mix: 0.92 } },
+        { name: 'Slow Jam', values: { window: 5, tempo: 82, smooth: 0.7, band: 0, mix: 1 } },
+      ],
     });
     const root = plate.root;
     const body = plate.body;
@@ -394,6 +405,9 @@ export default class PocketProdTimeMeltPlugin extends WebAudioModule {
       variant: 'key',
       columns: 3,
       ariaLabel: 'Loop window length',
+      node,
+      paramId: 'window',
+      defaultIndex: Math.round(infos.get('window')?.defaultValue ?? 3),
       onChange: (index) => {
         curWindow = index;
         send('window', index);
@@ -407,6 +421,9 @@ export default class PocketProdTimeMeltPlugin extends WebAudioModule {
       variant: 'pill',
       columns: 2,
       ariaLabel: 'Band split',
+      node,
+      paramId: 'band',
+      defaultIndex: Math.round(infos.get('band')?.defaultValue ?? 0),
       onChange: (index) => {
         curBand = index;
         send('band', index);

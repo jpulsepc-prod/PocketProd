@@ -3,7 +3,7 @@
  * Source for /plugins/drive/index.js. Bundled with @webaudiomodules/sdk by scripts/build-plugins.mjs.
  */
 import { WebAudioModule, WamNode, addFunctionModule } from '@webaudiomodules/sdk';
-import { buildPluginGui, WAM_ACCENT } from './gui-kit.js';
+import { createFaceplate, createGrid, createKnob } from '../src/audio/wamGuiKit.ts';
 
 const DESCRIPTOR = {
   identifier: 'com.riffbox.wam.drive',
@@ -153,11 +153,55 @@ export default class RiffboxDrivePlugin extends WebAudioModule {
   }
 
   async createGui() {
-    return buildPluginGui(this, {
+    const node = this.audioNode;
+    let infoMap = {};
+    let values = {};
+    try {
+      const [rawInfo, rawValues] = await Promise.all([node.getParameterInfo(), node.getParameterValues(false)]);
+      infoMap = rawInfo || {};
+      values = rawValues || {};
+    } catch (err) {
+      console.warn('Drive GUI could not read parameters', err);
+    }
+    const infos = new Map();
+    for (const info of Object.values(infoMap)) {
+      if (!info || typeof info !== 'object') continue;
+      const id = typeof info.id === 'string' && info.id ? info.id : '';
+      if (id) infos.set(id, { ...info, id });
+    }
+    const initial = (id) => {
+      const v = values[id]?.value;
+      return Number.isFinite(v) ? v : infos.get(id)?.defaultValue ?? 0;
+    };
+
+    const face = createFaceplate({
       title: 'Drive',
-      accent: WAM_ACCENT,
+      subtitle: 'SOFT SATURATOR',
       tagline: 'Soft clip and tone. Higher drive adds grit.',
+      accent: '#22d3ee',
+      variant: 'obsidian',
+      presetId: DESCRIPTOR.identifier,
+      presets: [
+        { name: 'Warm Glue', values: { drive: 0.2, tone: 0.7, mix: 1 } },
+        { name: 'Crunch', values: { drive: 0.55, tone: 0.6, mix: 1 } },
+        { name: 'Fuzz Wall', values: { drive: 0.9, tone: 0.45, mix: 1 } },
+        { name: 'Parallel Bite', values: { drive: 0.45, tone: 0.8, mix: 0.5 } },
+        { name: 'Clean Push', values: { drive: 0.1, tone: 0.8, mix: 1 } },
+        { name: 'Tube Heat', values: { drive: 0.38, tone: 0.55, mix: 1 } },
+        { name: 'Tape Grit', values: { drive: 0.3, tone: 0.42, mix: 1 } },
+        { name: 'Snare Crush', values: { drive: 0.75, tone: 0.75, mix: 1 } },
+        { name: 'Master Drive', values: { drive: 0.6, tone: 0.65, mix: 0.7 } },
+      ],
     });
+    const grid = createGrid(3, { gap: '8px', narrowCols: 1 });
+    for (const id of ['drive', 'tone', 'mix']) {
+      const info = infos.get(id);
+      if (!info) continue;
+      const knob = createKnob(node, info, initial(id), { accent: '#22d3ee', size: 64, cap: 'obsidian' });
+      grid.appendChild(knob.el);
+    }
+    face.body.appendChild(grid);
+    return face.root;
   }
 
   destroyGui(gui) {

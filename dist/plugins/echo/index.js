@@ -1,1 +1,791 @@
-var se=class{static get isWebAudioModuleConstructor(){return!0}static createInstance(a,s,n){return new this(a,s).initialize(n)}constructor(a,s){this._groupId=a,this._audioContext=s,this._initialized=!1,this._audioNode=void 0,this._timestamp=performance.now(),this._guiModuleUrl=void 0,this._descriptorUrl="./descriptor.json",this._descriptor={identifier:"com.webaudiomodule.default",name:`WebAudioModule_${this.constructor.name}`,vendor:"WebAudioModuleVendor",description:"",version:"0.0.0",apiVersion:"2.0.0",thumbnail:"",keywords:[],isInstrument:!1,website:"",hasAudioInput:!0,hasAudioOutput:!0,hasAutomationInput:!0,hasAutomationOutput:!0,hasMidiInput:!0,hasMidiOutput:!0,hasMpeInput:!0,hasMpeOutput:!0,hasOscInput:!0,hasOscOutput:!0,hasSysexInput:!0,hasSysexOutput:!0}}get isWebAudioModule(){return!0}get groupId(){return this._groupId}get moduleId(){return this.descriptor.identifier}get instanceId(){return this.moduleId+this._timestamp}get descriptor(){return this._descriptor}get identifier(){return this.descriptor.identifier}get name(){return this.descriptor.name}get vendor(){return this.descriptor.vendor}get audioContext(){return this._audioContext}get audioNode(){return this.initialized||console.warn("WAM should be initialized before getting the audioNode"),this._audioNode}set audioNode(a){this._audioNode=a}get initialized(){return this._initialized}set initialized(a){this._initialized=a}async createAudioNode(a){throw new TypeError("createAudioNode() not provided")}async initialize(a){return this._audioNode||(this.audioNode=await this.createAudioNode()),this.initialized=!0,this}async _loadGui(){let a=this._guiModuleUrl;if(!a)throw new TypeError("Gui module not found");return import(a)}async _loadDescriptor(){let a=this._descriptorUrl;if(!a)throw new TypeError("Descriptor not found");let n=await(await fetch(a)).json();return Object.assign(this._descriptor,n),this._descriptor}async createGui(){if(this.initialized||console.warn("Plugin should be initialized before getting the gui"),!this._guiModuleUrl)return;let{createElement:a}=await this._loadGui();return a(this)}destroyGui(){}},D=se,ie=a=>{let s=globalThis;class n{static getStorageForCapacity(e,t){if(!t.BYTES_PER_ELEMENT)throw new Error("Pass in a ArrayBuffer subclass");let i=8+(e+1)*t.BYTES_PER_ELEMENT;return new SharedArrayBuffer(i)}constructor(e,t){if(!t.BYTES_PER_ELEMENT)throw new Error("Pass a concrete typed array class as second argument");this._Type=t,this._capacity=(e.byteLength-8)/t.BYTES_PER_ELEMENT,this.buf=e,this.write_ptr=new Uint32Array(this.buf,0,1),this.read_ptr=new Uint32Array(this.buf,4,1),this.storage=new t(this.buf,8,this._capacity)}get type(){return this._Type.name}push(e){let t=Atomics.load(this.read_ptr,0),i=Atomics.load(this.write_ptr,0);if((i+1)%this._storageCapacity()===t)return 0;let r=Math.min(this._availableWrite(t,i),e.length),l=Math.min(this._storageCapacity()-i,r),c=r-l;return this._copy(e,0,this.storage,i,l),this._copy(e,l,this.storage,0,c),Atomics.store(this.write_ptr,0,(i+r)%this._storageCapacity()),r}pop(e){let t=Atomics.load(this.read_ptr,0),i=Atomics.load(this.write_ptr,0);if(i===t)return 0;let r=!Number.isInteger(e),l=Math.min(this._availableRead(t,i),r?e.length:e);if(r){let c=Math.min(this._storageCapacity()-t,l),m=l-c;this._copy(this.storage,t,e,0,c),this._copy(this.storage,0,e,c,m)}return Atomics.store(this.read_ptr,0,(t+l)%this._storageCapacity()),l}get empty(){let e=Atomics.load(this.read_ptr,0);return Atomics.load(this.write_ptr,0)===e}get full(){let e=Atomics.load(this.read_ptr,0);return(Atomics.load(this.write_ptr,0)+1)%this._capacity!==e}get capacity(){return this._capacity-1}get availableRead(){let e=Atomics.load(this.read_ptr,0),t=Atomics.load(this.write_ptr,0);return this._availableRead(e,t)}get availableWrite(){let e=Atomics.load(this.read_ptr,0),t=Atomics.load(this.write_ptr,0);return this._availableWrite(e,t)}_availableRead(e,t){return t>e?t-e:t+this._storageCapacity()-e}_availableWrite(e,t){let i=e-t-1;return t>=e&&(i+=this._storageCapacity()),i}_storageCapacity(){return this._capacity}_copy(e,t,i,r,l){for(let c=0;c<l;c++)i[r+c]=e[t+c]}}if(s.AudioWorkletProcessor){let h=s.webAudioModules.getModuleScope(a);h.RingBuffer||(h.RingBuffer=n)}return n},j=ie,ae=a=>{let s=globalThis;class n{static DefaultArrayCapacity=2;static getStorageForEventCapacity(e,t,i,r=void 0){if(r===void 0?r=n.DefaultArrayCapacity:r=Math.max(r,n.DefaultArrayCapacity),!i.BYTES_PER_ELEMENT)throw new Error("Pass in a ArrayBuffer subclass");let l=t*r;return e.getStorageForCapacity(l,i)}constructor(e,t,i,r,l=void 0){if(!r.BYTES_PER_ELEMENT)throw new Error("Pass in a ArrayBuffer subclass");this._arrayLength=i,this._arrayType=r,this._arrayElementSizeBytes=r.BYTES_PER_ELEMENT,this._arraySizeBytes=this._arrayLength*this._arrayElementSizeBytes,this._sab=t,l===void 0?l=n.DefaultArrayCapacity:l=Math.max(l,n.DefaultArrayCapacity),this._arrayArray=new r(this._arrayLength),this._rb=new e(this._sab,r)}write(e){if(e.length!==this._arrayLength||this._rb.availableWrite<this._arrayLength)return!1;let i=!0;return this._rb.push(e)!=this._arrayLength&&(i=!1),i}read(e,t){if(e.length!==this._arrayLength)return!1;let i=this._rb.availableRead;if(i<this._arrayLength)return!1;t&&i>this._arrayLength&&this._rb.pop(i-this._arrayLength);let r=!1;return this._rb.pop(e)===this._arrayLength&&(r=!0),r}}if(s.AudioWorkletProcessor){let h=s.webAudioModules.getModuleScope(a);h.WamArrayRingBuffer||(h.WamArrayRingBuffer=n)}return n},ne=ae;var re=a=>{let s=globalThis;class n{static DefaultExtraBytesPerEvent=64;static WamEventBaseBytes=13;static WamAutomationEventBytes=n.WamEventBaseBytes+2+8+1;static WamTransportEventBytes=n.WamEventBaseBytes+4+8+8+1+1+1;static WamMidiEventBytes=n.WamEventBaseBytes+1+1+1;static WamBinaryEventBytes=n.WamEventBaseBytes+4;static getStorageForEventCapacity(e,t,i=void 0){i===void 0?i=n.DefaultExtraBytesPerEvent:i=Math.max(i,n.DefaultExtraBytesPerEvent);let r=(Math.max(n.WamAutomationEventBytes,n.WamTransportEventBytes,n.WamMidiEventBytes,n.WamBinaryEventBytes)+i)*t;return e.getStorageForCapacity(r,Uint8Array)}constructor(e,t,i,r=void 0){this._eventSizeBytes={},this._encodeEventType={},this._decodeEventType={},["wam-automation","wam-transport","wam-midi","wam-sysex","wam-mpe","wam-osc","wam-info"].forEach((c,m)=>{let o=0;switch(c){case"wam-automation":o=n.WamAutomationEventBytes;break;case"wam-transport":o=n.WamTransportEventBytes;break;case"wam-mpe":case"wam-midi":o=n.WamMidiEventBytes;break;case"wam-osc":case"wam-sysex":case"wam-info":o=n.WamBinaryEventBytes;break;default:break}this._eventSizeBytes[c]=o,this._encodeEventType[c]=m,this._decodeEventType[m]=c}),this._parameterCode=0,this._parameterCodes={},this._encodeParameterId={},this._decodeParameterId={},this.setParameterIds(i),this._sab=t,r===void 0?r=n.DefaultExtraBytesPerEvent:r=Math.max(r,n.DefaultExtraBytesPerEvent),this._eventBytesAvailable=Math.max(n.WamAutomationEventBytes,n.WamTransportEventBytes,n.WamMidiEventBytes,n.WamBinaryEventBytes)+r,this._eventBytes=new ArrayBuffer(this._eventBytesAvailable),this._eventBytesView=new DataView(this._eventBytes),this._rb=new e(this._sab,Uint8Array),this._eventSizeArray=new Uint8Array(this._eventBytes,0,4),this._eventSizeView=new DataView(this._eventBytes,0,4)}_writeHeader(e,t,i){let r=0;return this._eventBytesView.setUint32(r,e),r+=4,this._eventBytesView.setUint8(r,this._encodeEventType[t]),r+=1,this._eventBytesView.setFloat64(r,Number.isFinite(i)?i:-1),r+=8,r}_encode(e){let t=0,{type:i,time:r}=e;switch(e.type){case"wam-automation":{if(!(e.data.id in this._encodeParameterId))break;let l=this._eventSizeBytes[i];t=this._writeHeader(l,i,r);let{data:c}=e,m=this._encodeParameterId[c.id],{value:o,normalized:d}=c;this._eventBytesView.setUint16(t,m),t+=2,this._eventBytesView.setFloat64(t,o),t+=8,this._eventBytesView.setUint8(t,d?1:0),t+=1}break;case"wam-transport":{let l=this._eventSizeBytes[i];t=this._writeHeader(l,i,r);let{data:c}=e,{currentBar:m,currentBarStarted:o,tempo:d,timeSigNumerator:_,timeSigDenominator:p,playing:u}=c;this._eventBytesView.setUint32(t,m),t+=4,this._eventBytesView.setFloat64(t,o),t+=8,this._eventBytesView.setFloat64(t,d),t+=8,this._eventBytesView.setUint8(t,_),t+=1,this._eventBytesView.setUint8(t,p),t+=1,this._eventBytesView.setUint8(t,u?1:0),t+=1}break;case"wam-mpe":case"wam-midi":{let l=this._eventSizeBytes[i];t=this._writeHeader(l,i,r);let{data:c}=e,{bytes:m}=c,o=0;for(;o<3;)this._eventBytesView.setUint8(t,m[o]),t+=1,o++}break;case"wam-osc":case"wam-sysex":case"wam-info":{let l=null;if(e.type==="wam-info"){let{data:_}=e;l=new TextEncoder().encode(_.instanceId)}else{let{data:_}=e;l=_.bytes}let c=l.length,m=this._eventSizeBytes[i];t=this._writeHeader(m+c,i,r),this._eventBytesView.setUint32(t,c),t+=4;let o=t+c;o>this._eventBytesAvailable&&console.error(`Event requires ${o} bytes but only ${this._eventBytesAvailable} have been allocated!`),new Uint8Array(this._eventBytes,t,c).set(l),t+=c}break;default:break}return new Uint8Array(this._eventBytes,0,t)}_decode(){let e=0,t=this._decodeEventType[this._eventBytesView.getUint8(e)];e+=1;let i=this._eventBytesView.getFloat64(e);switch(i===-1&&(i=void 0),e+=8,t){case"wam-automation":{let r=this._eventBytesView.getUint16(e);e+=2;let l=this._eventBytesView.getFloat64(e);e+=8;let c=!!this._eventBytesView.getUint8(e);if(e+=1,!(r in this._decodeParameterId))break;let m=this._decodeParameterId[r];return{type:t,time:i,data:{id:m,value:l,normalized:c}}}case"wam-transport":{let r=this._eventBytesView.getUint32(e);e+=4;let l=this._eventBytesView.getFloat64(e);e+=8;let c=this._eventBytesView.getFloat64(e);e+=8;let m=this._eventBytesView.getUint8(e);e+=1;let o=this._eventBytesView.getUint8(e);e+=1;let d=this._eventBytesView.getUint8(e)==1;return e+=1,{type:t,time:i,data:{currentBar:r,currentBarStarted:l,tempo:c,timeSigNumerator:m,timeSigDenominator:o,playing:d}}}case"wam-mpe":case"wam-midi":{let r=[0,0,0],l=0;for(;l<3;)r[l]=this._eventBytesView.getUint8(e),e+=1,l++;return{type:t,time:i,data:{bytes:r}}}case"wam-osc":case"wam-sysex":case"wam-info":{let r=this._eventBytesView.getUint32(e);e+=4;let l=new Uint8Array(r);if(l.set(new Uint8Array(this._eventBytes,e,r)),e+=r,t==="wam-info"){let m={instanceId:new TextDecoder().decode(l)};return{type:t,time:i,data:m}}else return{type:t,time:i,data:{bytes:l}}}default:break}return!1}write(...e){let t=e.length,i=this._rb.availableWrite,r=0,l=0;for(;l<t;){let c=e[l],m=this._encode(c),o=m.byteLength,d=0;if(i>=o)o===0?r++:d=this._rb.push(m);else break;i-=d,l++}return l-r}read(){if(this._rb.empty)return[];let e=[],t=this._rb.availableRead,i=0;for(;t>0;){i=this._rb.pop(this._eventSizeArray),t-=i;let r=this._eventSizeView.getUint32(0),l=new Uint8Array(this._eventBytes,0,r-4);i=this._rb.pop(l),t-=i;let c=this._decode();c&&e.push(c)}return e}setParameterIds(e){this._encodeParameterId={},this._decodeParameterId={},e.forEach(t=>{let i=-1;t in this._parameterCodes?i=this._parameterCodes[t]:(i=this._generateParameterCode(),this._parameterCodes[t]=i),this._encodeParameterId[t]=i,this._decodeParameterId[i]=t})}_generateParameterCode(){if(this._parameterCode>65535)throw Error("Too many parameters have been registered!");return this._parameterCode++}}if(s.AudioWorkletProcessor){let h=s.webAudioModules.getModuleScope(a);h.WamEventRingBuffer||(h.WamEventRingBuffer=n)}return n},L=re,oe=(a,s,...n)=>{let h=`(${s.toString()})(${n.map(t=>JSON.stringify(t)).join(", ")});`,e=URL.createObjectURL(new Blob([h],{type:"text/javascript"}));return a.addModule(e)},V=oe,le=a=>{let s=globalThis;class n{constructor(e){this.info=e,this._value=e.defaultValue}set value(e){this._value=e}get value(){return this._value}set normalizedValue(e){this.value=this.info.denormalize(e)}get normalizedValue(){return this.info.normalize(this.value)}}if(s.AudioWorkletProcessor){let h=s.webAudioModules.getModuleScope(a);h.WamParameter||(h.WamParameter=n)}return n},ce=le,ue=a=>{let s=globalThis,n=(l,c)=>c===0?l:l**1.5**-c,h=(l,c)=>c===0?l:l**1.5**c,e=(l,c,m,o=0)=>n(c===0&&m===1?l:(l-c)/(m-c)||0,o),t=(l,c,m,o=0)=>c===0&&m===1?h(l,o):h(l,o)*(m-c)+c,i=(l,c,m)=>l>=c&&l<=m;class r{constructor(c,m={}){let{type:o,label:d,defaultValue:_,minValue:p,maxValue:u,discreteStep:f,exponent:v,choices:b,units:y}=m;o===void 0&&(o="float"),d===void 0&&(d=""),_===void 0&&(_=0),b===void 0&&(b=[]),o==="boolean"||o==="choice"?(f=1,p=0,b.length?u=b.length-1:u=1):(p===void 0&&(p=0),u===void 0&&(u=1),f===void 0&&(f=0),v===void 0&&(v=0),y===void 0&&(y=""));let g=`Param config error | ${c}: `;if(p>=u)throw Error(g.concat("minValue must be less than maxValue"));if(!i(_,p,u))throw Error(g.concat("defaultValue out of range"));if(f%1||f<0)throw Error(g.concat("discreteStep must be a non-negative integer"));if(f>0&&(p%1||u%1||_%1))throw Error(g.concat("non-zero discreteStep requires integer minValue, maxValue, and defaultValue"));if(o==="choice"&&!b.length)throw Error(g.concat("choice type parameter requires list of strings in choices"));this.id=c,this.label=d,this.type=o,this.defaultValue=_,this.minValue=p,this.maxValue=u,this.discreteStep=f,this.exponent=v,this.choices=b,this.units=y}normalize(c){return e(c,this.minValue,this.maxValue,this.exponent)}denormalize(c){return t(c,this.minValue,this.maxValue,this.exponent)}valueString(c){return this.choices?this.choices[c]:this.units!==""?`${c} ${this.units}`:`${c}`}}if(s.AudioWorkletProcessor){let l=s.webAudioModules.getModuleScope(a);l.WamParameterInfo||(l.WamParameterInfo=r)}return r},he=ue,de=a=>{let s=globalThis,n=128,h="0_0";class e{static _tables;static _tableReferences;constructor(i,r,l=0){e._tables||(e._tables={nullTableKey:new Float32Array(0)},e._tableReferences={nullTableKey:[]}),this.info=i,this.values=new Float32Array(n),this._tableKey=h,this._table=e._tables[this._tableKey],this._skew=2;let{discreteStep:c}=i;this._discrete=!!c,this._N=this._discrete?0:r,this._n=0,this._startValue=i.defaultValue,this._endValue=i.defaultValue,this._currentValue=i.defaultValue,this._deltaValue=0,this._inverted=!1,this._changed=!0,this._filled=0,this._discrete?this._skew=0:this.setSkew(l),this.setStartValue(this._startValue)}_removeTableReference(i){if(i===h)return;let{id:r}=this.info,l=e._tableReferences[i];if(l){let c=l.indexOf(r);c!==-1&&l.splice(c,1),l.length===0&&(delete e._tables[i],delete e._tableReferences[i])}}setSkew(i){if(this._skew===i||this._discrete)return;if(i<-1||i>1)throw Error("skew must be in range [-1.0, 1.0]");let r=[this._N,i].join("_"),l=this._tableKey,{id:c}=this.info;if(r!==l){if(e._tables[r]){let m=e._tableReferences[r];m?m.push(c):e._tableReferences[r]=[c]}else{let m=Math.abs(i);m=Math.pow(3-m,m*(m+2));let o=m===1,d=this._N,_=new Float32Array(d+1);if(o)for(let p=0;p<=d;++p)_[p]=p/d;else for(let p=0;p<=d;++p)_[p]=(p/d)**m;e._tables[r]=_,e._tableReferences[r]=[c]}this._removeTableReference(l),this._skew=i,this._tableKey=r,this._table=e._tables[this._tableKey]}}setStartValue(i,r=!0){this._n=this._N,this._startValue=i,this._endValue=i,this._currentValue=i,this._deltaValue=0,this._inverted=!1,r?(this.values.fill(i),this._changed=!0,this._filled=this.values.length):(this._changed=!1,this._filled=0)}setEndValue(i){i!==this._endValue&&(this._n=0,this._startValue=this._currentValue,this._endValue=i,this._deltaValue=this._endValue-this._startValue,this._inverted=this._deltaValue>0&&this._skew>=0||this._deltaValue<=0&&this._skew<0,this._changed=!1,this._filled=0)}process(i,r){if(this.done)return;let l=r-i,c=0,m=this._N-this._n;if(this._discrete||!m)c=l;else{if(m<l&&(c=Math.min(l-m,n),r-=c),r>i)if(this._inverted)for(let o=i;o<r;++o){let d=1-this._table[this._N-++this._n];this.values[o]=this._startValue+d*this._deltaValue}else for(let o=i;o<r;++o){let d=this._table[++this._n];this.values[o]=this._startValue+d*this._deltaValue}c>0&&(i=r,r+=c)}c>0&&(this.values.fill(this._endValue,i,r),this._filled+=c),this._currentValue=this.values[r-1],this._n===this._N&&(this._changed?this._filled>=this.values.length&&(this.setStartValue(this._endValue,!1),this._changed=!0,this._filled=this.values.length):this._changed=!0)}get done(){return this._changed&&this._filled===this.values.length}is(i){return this._endValue===i&&this.done}destroy(){this._removeTableReference(this._tableKey)}}if(s.AudioWorkletProcessor){let t=s.webAudioModules.getModuleScope(a);t.WamParameterInterpolator||(t.WamParameterInterpolator=e)}return e},pe=de,me=a=>{let s=globalThis,{AudioWorkletProcessor:n,webAudioModules:h}=s,e=s.webAudioModules.getModuleScope(a),{RingBuffer:t,WamEventRingBuffer:i,WamParameter:r,WamParameterInterpolator:l}=e;class c extends n{constructor(o){super();let{groupId:d,moduleId:_,instanceId:p,useSab:u}=o.processorOptions;if(!_)throw Error("must provide moduleId argument in processorOptions!");if(!p)throw Error("must provide instanceId argument in processorOptions!");this.groupId=d,this.moduleId=_,this.instanceId=p,this._samplesPerQuantum=128,this._compensationDelay=0,this._parameterInfo={},this._parameterState={},this._parameterInterpolators={},this._eventQueue=[],this._pendingResponses={},this._useSab=!!u&&!!globalThis.SharedArrayBuffer,this._eventSabReady=!1,this._audioToMainEventSab=null,this._mainToAudioEventSab=null,this._eventWriter=null,this._eventReader=null,this._initialized=!1,this._destroyed=!1,this._eventQueueRequiresSort=!1,h.addWam(this),this.port.onmessage=this._onMessage.bind(this),this._useSab&&this._configureSab()}getCompensationDelay(){return this._compensationDelay}scheduleEvents(...o){let d=0;for(;d<o.length;)this._eventQueue.push({id:0,event:o[d]}),d++;this._eventQueueRequiresSort=this._eventQueue.length>1}emitEvents(...o){h.emitEvents(this,...o)}clearEvents(){this._eventQueue=[]}process(o,d,_){if(!this._initialized)return!0;if(this._destroyed)return!1;this._eventSabReady&&this.scheduleEvents(...this._eventReader.read());let p=this._getProcessingSlices(),u=0;for(;u<p.length;){let{range:f,events:v}=p[u],[b,y]=f,g=0;for(;g<v.length;)this._processEvent(v[g]),g++;this._interpolateParameterValues(b,y),this._process(b,y,o,d,_),u++}return!0}destroy(){this._destroyed=!0,this.port.close(),h.removeWam(this)}_generateWamParameterInfo(){return{}}_initialize(){this._parameterState={},this._parameterInterpolators={},this._parameterInfo=this._generateWamParameterInfo(),Object.keys(this._parameterInfo).forEach(o=>{let d=this._parameterInfo[o];this._parameterState[o]=new r(this._parameterInfo[o]),this._parameterInterpolators[o]=new l(d,256)})}_configureSab(){let d=Object.keys(this._parameterInfo);this._eventSabReady&&(this._eventWriter.setParameterIds(d),this._eventReader.setParameterIds(d)),this.port.postMessage({eventSab:{eventCapacity:1024,parameterIds:d}})}async _onMessage(o){if(o.data.request){let{id:d,request:_,content:p}=o.data,u={id:d,response:_},f=_.split("/"),v=f[0],b=f[1];if(u.content="error",v==="get")if(b==="parameterInfo"){let{parameterIds:y}=p;y.length||(y=Object.keys(this._parameterInfo));let g={},w=0;for(;w<y.length;){let E=y[w];g[E]=this._parameterInfo[E],w++}u.content=g}else if(b==="parameterValues"){let{normalized:y,parameterIds:g}=p;u.content=this._getParameterValues(y,g)}else b==="state"?u.content=this._getState():b==="compensationDelay"&&(u.content=this.getCompensationDelay());else if(v==="set"){if(b==="parameterValues"){let{parameterValues:y}=p;this._setParameterValues(y,!0),delete u.content}else if(b==="state"){let{state:y}=p;this._setState(y),delete u.content}}else if(v==="add"){if(b==="event"){let{event:y}=p;this._eventQueue.push({id:d,event:y}),this._eventQueueRequiresSort=this._eventQueue.length>1;return}}else if(v==="remove"){if(b==="events"){let y=this._eventQueue.map(g=>g.id);this.clearEvents(),u.content=y}}else if(v==="connect"){if(b==="events"){let{wamInstanceId:y,output:g}=p;this._connectEvents(y,g),delete u.content}}else if(v==="disconnect"){if(b==="events"){let{wamInstanceId:y,output:g}=p;this._disconnectEvents(y,g),delete u.content}}else if(v==="initialize"){if(b==="processor")this._initialize(),this._initialized=!0,delete u.content;else if(b==="eventSab"){let{mainToAudioEventSab:y,audioToMainEventSab:g}=p;this._audioToMainEventSab=g,this._mainToAudioEventSab=y;let w=Object.keys(this._parameterInfo);this._eventWriter=new i(t,this._audioToMainEventSab,w),this._eventReader=new i(t,this._mainToAudioEventSab,w),this._eventSabReady=!0,delete u.content}}this.port.postMessage(u)}else o.data.destroy&&this.destroy()}_onTransport(o){console.error("_onTransport not implemented!")}_onMidi(o){console.error("_onMidi not implemented!")}_onSysex(o){console.error("_onMidi not implemented!")}_onMpe(o){console.error("_onMpe not implemented!")}_onOsc(o){console.error("_onOsc not implemented!")}_setState(o){o.parameterValues&&this._setParameterValues(o.parameterValues,!1)}_getState(){return{parameterValues:this._getParameterValues(!1)}}_getParameterValues(o,d){let _={};(!d||!d.length)&&(d=Object.keys(this._parameterState));let p=0;for(;p<d.length;){let u=d[p],f=this._parameterState[u];_[u]={id:u,value:o?f.normalizedValue:f.value,normalized:o},p++}return _}_setParameterValues(o,d){let _=Object.keys(o),p=0;for(;p<_.length;)this._setParameterValue(o[_[p]],d),p++}_setParameterValue(o,d){let{id:_,value:p,normalized:u}=o,f=this._parameterState[_];if(!f)return;u?f.normalizedValue=p:f.value=p;let v=this._parameterInterpolators[_];d?v.setEndValue(f.value):v.setStartValue(f.value)}_interpolateParameterValues(o,d){let _=Object.keys(this._parameterInterpolators),p=0;for(;p<_.length;)this._parameterInterpolators[_[p]].process(o,d),p++}_connectEvents(o,d){h.connectEvents(this.groupId,this.instanceId,o,d)}_disconnectEvents(o,d){if(typeof o>"u"){h.disconnectEvents(this.groupId,this.instanceId);return}h.disconnectEvents(this.groupId,this.instanceId,o,d)}_getProcessingSlices(){let o="add/event",{currentTime:d,sampleRate:_}=s,p={};this._eventQueueRequiresSort&&(this._eventQueue.sort((y,g)=>y.event.time-g.event.time),this._eventQueueRequiresSort=!1);let u=0;for(;u<this._eventQueue.length;){let{id:y,event:g}=this._eventQueue[u],w=g.time-d,E=w>0?Math.round(w*_):0;if(E<this._samplesPerQuantum)p[E]?p[E].push(g):p[E]=[g],y?this.port.postMessage({id:y,response:o}):this._eventSabReady?this._eventWriter.write(g):this.port.postMessage({event:g}),this._eventQueue.shift(),u=-1;else break;u++}let f=[],v=Object.keys(p);v[0]!=="0"&&(v.unshift("0"),p[0]=[]);let b=v.length-1;for(u=0;u<v.length;){let y=v[u],g=parseInt(y),w=u<b?parseInt(v[u+1]):this._samplesPerQuantum;f.push({range:[g,w],events:p[y]}),u++}return f}_processEvent(o){switch(o.type){case"wam-automation":this._setParameterValue(o.data,!0);break;case"wam-transport":this._onTransport(o.data);break;case"wam-midi":this._onMidi(o.data);break;case"wam-sysex":this._onSysex(o.data);break;case"wam-mpe":this._onMpe(o.data);break;case"wam-osc":this._onOsc(o.data);break;default:break}}_process(o,d,_,p,u){console.error("_process not implemented!")}}return s.AudioWorkletProcessor&&(e.WamProcessor||(e.WamProcessor=c)),c},_e=me,A=j(),W=L(),q=class extends AudioWorkletNode{static async addModules(a,s){let{audioWorklet:n}=a;await V(n,j,s),await V(n,L,s),await V(n,ne,s),await V(n,ce,s),await V(n,he,s),await V(n,pe,s),await V(n,_e,s)}constructor(a,s){let{audioContext:n,groupId:h,moduleId:e,instanceId:t}=a;s.processorOptions={groupId:h,moduleId:e,instanceId:t,...s.processorOptions},super(n,e,s),this.module=a,this._supportedEventTypes=new Set(["wam-automation","wam-transport","wam-midi","wam-sysex","wam-mpe","wam-osc"]),this._messageId=1,this._pendingResponses={},this._pendingEvents={},this._useSab=!1,this._eventSabReady=!1,this._destroyed=!1,this.port.onmessage=this._onMessage.bind(this)}get groupId(){return this.module.groupId}get moduleId(){return this.module.moduleId}get instanceId(){return this.module.instanceId}async getParameterInfo(...a){let s="get/parameterInfo",n=this._generateMessageId();return new Promise(h=>{this._pendingResponses[n]=h,this.port.postMessage({id:n,request:s,content:{parameterIds:a}})})}async getParameterValues(a,...s){let n="get/parameterValues",h=this._generateMessageId();return new Promise(e=>{this._pendingResponses[h]=e,this.port.postMessage({id:h,request:n,content:{normalized:a,parameterIds:s}})})}async setParameterValues(a){let s="set/parameterValues",n=this._generateMessageId();return new Promise(h=>{this._pendingResponses[n]=h,this.port.postMessage({id:n,request:s,content:{parameterValues:a}})})}async getState(){let a="get/state",s=this._generateMessageId();return new Promise(n=>{this._pendingResponses[s]=n,this.port.postMessage({id:s,request:a})})}async setState(a){let s="set/state",n=this._generateMessageId();return new Promise(h=>{this._pendingResponses[n]=h,this.port.postMessage({id:n,request:s,content:{state:a}})})}async getCompensationDelay(){let a="get/compensationDelay",s=this._generateMessageId();return new Promise(n=>{this._pendingResponses[s]=n,this.port.postMessage({id:s,request:a})})}addEventListener(a,s,n){this._supportedEventTypes.has(a)&&super.addEventListener(a,s,n)}removeEventListener(a,s,n){this._supportedEventTypes.has(a)&&super.removeEventListener(a,s,n)}scheduleEvents(...a){let s=0,n=a.length;for(this._eventSabReady&&(s=this._eventWriter.write(...a));s<n;){let h=a[s],e="add/event",t=this._generateMessageId(),i=!1;new Promise((r,l)=>{this._pendingResponses[t]=r,this._pendingEvents[t]=()=>{i||l()},this.port.postMessage({id:t,request:e,content:{event:h}})}).then(r=>{i=!0,delete this._pendingEvents[t],this._onEvent(h)}).catch(r=>{delete this._pendingResponses[t]}),s++}}async clearEvents(){let a="remove/events",s=this._generateMessageId();if(Object.keys(this._pendingEvents).length)return new Promise(h=>{this._pendingResponses[s]=h,this.port.postMessage({id:s,request:a})}).then(h=>{h.forEach(e=>{this._pendingEvents[e](),delete this._pendingEvents[e]})})}connectEvents(a,s){let n="connect/events",h=this._generateMessageId();new Promise((e,t)=>{this._pendingResponses[h]=e,this.port.postMessage({id:h,request:n,content:{wamInstanceId:a,output:s}})})}disconnectEvents(a,s){let n="disconnect/events",h=this._generateMessageId();new Promise((e,t)=>{this._pendingResponses[h]=e,this.port.postMessage({id:h,request:n,content:{wamInstanceId:a,output:s}})})}destroy(){this._audioToMainInterval&&clearInterval(this._audioToMainInterval),this.port.postMessage({destroy:!0}),this.port.close(),this.disconnect(),this._destroyed=!0}_generateMessageId(){return this._messageId++}async _initialize(){let a="initialize/processor",s=this._generateMessageId();return new Promise(n=>{this._pendingResponses[s]=n,this.port.postMessage({id:s,request:a})})}_onMessage(a){let{data:s}=a,{response:n,event:h,eventSab:e}=s;if(n){let{id:t,content:i}=s,r=this._pendingResponses[t];r&&(delete this._pendingResponses[t],r(i))}else if(e){this._useSab=!0;let{eventCapacity:t,parameterIds:i}=e;if(this._eventSabReady){this._eventWriter.setParameterIds(i),this._eventReader.setParameterIds(i);return}this._mainToAudioEventSab=W.getStorageForEventCapacity(A,t),this._audioToMainEventSab=W.getStorageForEventCapacity(A,t),this._eventWriter=new W(A,this._mainToAudioEventSab,i),this._eventReader=new W(A,this._audioToMainEventSab,i);let r="initialize/eventSab",l=this._generateMessageId();new Promise((c,m)=>{this._pendingResponses[l]=c,this.port.postMessage({id:l,request:r,content:{mainToAudioEventSab:this._mainToAudioEventSab,audioToMainEventSab:this._audioToMainEventSab}})}).then(c=>{this._eventSabReady=!0,this._audioToMainInterval=setInterval(()=>{this._eventReader.read().forEach(o=>{this._onEvent(o)})},100)})}else h&&this._onEvent(h)}_onEvent(a){let{type:s}=a;this.dispatchEvent(new CustomEvent(s,{bubbles:!0,detail:a}))}};var fe="#22d3ee",C=a=>Math.max(0,Math.min(1,a)),$=(a,s)=>s===0?a:Math.pow(a,Math.pow(1.5,-s)),Q=(a,s)=>s===0?a:Math.pow(a,Math.pow(1.5,s));function H(a,s){if(!Number.isFinite(s))return 0;let n=Number.isFinite(a.exponent)?a.exponent:0;if(a.minValue===0&&a.maxValue===1)return C($(s,n));let h=(s-a.minValue)/(a.maxValue-a.minValue);return C($(Number.isFinite(h)?h:0,n))}function K(a,s){let n=C(s),h=Number.isFinite(a.exponent)?a.exponent:0,e=a.minValue===0&&a.maxValue===1?Q(n,h):Q(n,h)*(a.maxValue-a.minValue)+a.minValue,t=Number.isFinite(a.discreteStep)&&a.discreteStep>0?a.discreteStep:0;if(t>0){let i=a.minValue+Math.round((e-a.minValue)/t)*t;return Math.min(a.maxValue,Math.max(a.minValue,i))}return Math.min(a.maxValue,Math.max(a.minValue,e))}function z(a,s){if(a.type==="boolean")return s>=.5?"On":"Off";if(Array.isArray(a.choices)&&a.choices.length>0)return a.choices[Math.round(s-a.minValue)]??String(Math.round(s));let n=a.maxValue-a.minValue,h=Math.abs(s),e=2;n>=500?e=0:n>=20||h>=100?e=1:n>=1?e=2:e=3;let t=s.toFixed(e);return t.includes(".")&&(t=t.replace(/0+$/,"").replace(/\.$/,"")),a.units?`${t} ${a.units}`:t}async function Y(a,s){let n=a.audioNode,h=s.accent||fe,e={},t={};try{let[u,f]=await Promise.all([n.getParameterInfo(),n.getParameterValues(!1)]);e=u||{},t=f||{}}catch(u){console.warn("Riffbox WAM GUI could not read parameters",u)}let i=document.createElement("div");i.className="riffbox-wam-gui",i.style.cssText=["display:flex","flex-direction:column","gap:8px","width:100%","min-width:0","padding:10px 11px 11px","border-radius:11px","border:1px solid rgba(255,255,255,0.09)","background:linear-gradient(180deg, rgba(33,42,58,0.96), rgba(17,23,33,0.98))","box-shadow:inset 0 1px 0 rgba(255,255,255,0.06), 0 6px 16px rgba(0,0,0,0.28)","color:#f2ede2",'font-family:"Space Grotesk","Segoe UI",system-ui,sans-serif',"box-sizing:border-box"].join(";");let r=document.createElement("div");r.style.cssText="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 10px;min-width:0;";let l=document.createElement("span");l.style.cssText=`display:inline-flex;align-items:center;gap:6px;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;font-size:10px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:${h};white-space:nowrap;`;let c=document.createElement("span");c.style.cssText=`width:6px;height:6px;border-radius:50%;background:${h};box-shadow:0 0 8px ${h};flex:none;`,l.append(c,document.createTextNode(s.title));let m=document.createElement("span");if(m.style.cssText="flex:none;font-size:8.5px;letter-spacing:0.12em;text-transform:uppercase;color:#7e8aa0;white-space:nowrap;",m.textContent="Riffbox \xB7 WAM 2.0",r.append(l,m),i.appendChild(r),s.tagline){let u=document.createElement("div");u.style.cssText="margin-top:-3px;font-size:9.5px;line-height:1.3;color:#8d98ab;",u.textContent=s.tagline,i.appendChild(u)}let o=new Map,d=document.createElement("div");d.className="pp-param-grid",d.style.cssText="display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:5px 8px;min-width:0;align-items:start;";let _=0;for(let u of Object.values(e)){if(!u||typeof u!="object")continue;let f=typeof u.id=="string"&&u.id?u.id:`param-${_}`,v={info:{...u,id:f},input:null,valueEl:null},b=Number.isFinite(t[f]?.value)?t[f].value:u.defaultValue,y=document.createElement("div");y.style.cssText="display:flex;flex-direction:column;gap:3px;min-width:0;";let g=document.createElement("div");g.style.cssText="display:flex;align-items:baseline;justify-content:space-between;gap:6px;min-width:0;";let w=document.createElement("label");w.style.cssText="flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10.5px;font-weight:600;color:#f2ede2;",w.textContent=u.label||f,w.htmlFor=`riffbox-wam-${f}-${_}`;let E=document.createElement("span");E.style.cssText='flex:none;white-space:nowrap;font-family:"JetBrains Mono",ui-monospace,monospace;font-size:9px;color:#aab4c5;',E.textContent=z(v.info,b),g.append(w,E);let M=document.createElement("input");M.type="range",M.id=w.htmlFor,M.min="0",M.max="1";let P=Number.isFinite(u.discreteStep)&&u.discreteStep>0&&u.maxValue>u.minValue?Math.max(.001,Math.min(.25,u.discreteStep/(u.maxValue-u.minValue))):.001;M.step=String(P),M.value=String(H(v.info,b)),M.setAttribute("aria-label",u.label||f),M.style.cssText=`width:100%;min-width:0;height:26px;margin:0;accent-color:${h};cursor:pointer;touch-action:pan-y;`,M.addEventListener("input",()=>{let S=K(v.info,parseFloat(M.value)||0);E.textContent=z(v.info,S);let T={[f]:{id:f,value:S,normalized:!1}};Promise.resolve(n.setParameterValues(T)).catch(()=>{})}),v.input=M,v.valueEl=E,o.set(f,v),y.append(g,M),d.appendChild(y),_+=1}if(o.size===0){let u=document.createElement("div");u.style.cssText="font-size:9.5px;color:#8d98ab;",u.textContent="No controls for this plugin.",i.appendChild(u)}else i.appendChild(d);let p=u=>{let f=u&&u.detail&&u.detail.data;if(!f||!o.has(f.id))return;let v=o.get(f.id),b=Number(f.value);Number.isFinite(b)&&(f.normalized&&(b=K(v.info,b)),document.activeElement!==v.input&&(v.input.value=String(H(v.info,b))),v.valueEl.textContent=z(v.info,b))};return n.addEventListener("wam-automation",p),i.disconnectGui=()=>{n.removeEventListener("wam-automation",p)},i}var ge={identifier:"com.riffbox.wam.echo",name:"PocketProd Echo",vendor:"PocketProd.",description:"Warm feedback echo with filtered repeats and dry/wet mix.",version:"1.0.0",apiVersion:"2.0.0",thumbnail:"",keywords:["effect","delay","echo"],isInstrument:!1,website:"",hasAudioInput:!0,hasAudioOutput:!0,hasAutomationInput:!0,hasAutomationOutput:!1,hasMidiInput:!1,hasMidiOutput:!1,hasOscInput:!1,hasOscOutput:!1,hasSysexInput:!1,hasSysexOutput:!1,hasMpeInput:!1,hasMpeOutput:!1},ve=a=>{let s=globalThis,n=s.webAudioModules.getModuleScope(a),{WamProcessor:h,WamParameterInfo:e}=n;class t extends h{constructor(r){super(r),this._buffers=[],this._length=0,this._writeIndex=0,this._lpState=[0,0]}_generateWamParameterInfo(){return{time:new e("time",{type:"float",label:"Time",defaultValue:.28,minValue:.02,maxValue:.9,units:"s"}),feedback:new e("feedback",{type:"float",label:"Feedback",defaultValue:.38,minValue:0,maxValue:.9,units:""}),tone:new e("tone",{type:"float",label:"Tone",defaultValue:.55,minValue:0,maxValue:1,units:""}),mix:new e("mix",{type:"float",label:"Mix",defaultValue:.32,minValue:0,maxValue:1,units:""})}}_initialize(){super._initialize();let r=s.sampleRate;this._length=Math.ceil(r*1)+8,this._buffers=[new Float32Array(this._length),new Float32Array(this._length)],this._writeIndex=0,this._lpState=[0,0]}_process(r,l,c,m){let o=c[0],d=m[0];if(!d||d.length===0||this._buffers.length<2)return;let _=s.sampleRate,p=this._parameterInterpolators.time.values,u=this._parameterInterpolators.feedback.values,f=this._parameterInterpolators.tone.values,v=this._parameterInterpolators.mix.values,b=!!(o&&o.length>0),y=this._buffers,g=this._length,w=Math.min(2,d.length),E=this._writeIndex,M=this._lpState[0],P=this._lpState[1];for(let S=r;S<l;S++){let T=Math.min(g-2,Math.max(1,p[S]*_)),N=((E-T)%g+g)%g,k=Math.floor(N),G=N-k,J=(k+1)%g,X=u[S],Z=400*Math.pow(30,f[S]),ee=1-Math.exp(-2*Math.PI*Z/_),F=v[S];for(let x=0;x<w;x++){let U=b?o[Math.min(x,o.length-1)][S]:0,R=y[x],te=R[k]*(1-G)+R[J]*G,I=x===0?M:P;I+=ee*(te-I),x===0?M=I:P=I,R[E]=U+I*X,d[x][S]=U*(1-F)+I*F}E=(E+1)%g}this._writeIndex=E,this._lpState=[M,P]}}if(!n.RiffboxEchoProcessor){n.RiffboxEchoProcessor=t;try{s.registerProcessor(a,t)}catch(i){console.warn(i)}}return t},B=class extends q{static async addModules(s,n){await super.addModules(s,n),await V(s.audioWorklet,ve,n)}constructor(s){super(s,{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[2],channelCount:2,channelCountMode:"explicit",channelInterpretation:"speakers",processorOptions:{}})}async setParameterValues(s){await super.setParameterValues(s);for(let n of Object.keys(s))this._onEvent({type:"wam-automation",data:s[n]})}async setState(s){if(await super.setState(s),s&&s.parameterValues)for(let n of Object.keys(s.parameterValues))this._onEvent({type:"wam-automation",data:s.parameterValues[n]})}},O=class extends D{constructor(s,n){super(s,n),Object.assign(this._descriptor,ge)}async createAudioNode(){await B.addModules(this.audioContext,this.moduleId);let s=new B(this);return await s._initialize(),s}async createGui(){return Y(this,{title:"Echo",accent:"#5ce1b9",tagline:"Tempo-friendly repeats. Raise Mix to hear the echo."})}destroyGui(s){s&&typeof s.disconnectGui=="function"&&s.disconnectGui(),s&&typeof s.remove=="function"&&s.remove()}};export{O as default};
+var Ge=class{static get isWebAudioModuleConstructor(){return!0}static createInstance(e,r,a){return new this(e,r).initialize(a)}constructor(e,r){this._groupId=e,this._audioContext=r,this._initialized=!1,this._audioNode=void 0,this._timestamp=performance.now(),this._guiModuleUrl=void 0,this._descriptorUrl="./descriptor.json",this._descriptor={identifier:"com.webaudiomodule.default",name:`WebAudioModule_${this.constructor.name}`,vendor:"WebAudioModuleVendor",description:"",version:"0.0.0",apiVersion:"2.0.0",thumbnail:"",keywords:[],isInstrument:!1,website:"",hasAudioInput:!0,hasAudioOutput:!0,hasAutomationInput:!0,hasAutomationOutput:!0,hasMidiInput:!0,hasMidiOutput:!0,hasMpeInput:!0,hasMpeOutput:!0,hasOscInput:!0,hasOscOutput:!0,hasSysexInput:!0,hasSysexOutput:!0}}get isWebAudioModule(){return!0}get groupId(){return this._groupId}get moduleId(){return this.descriptor.identifier}get instanceId(){return this.moduleId+this._timestamp}get descriptor(){return this._descriptor}get identifier(){return this.descriptor.identifier}get name(){return this.descriptor.name}get vendor(){return this.descriptor.vendor}get audioContext(){return this._audioContext}get audioNode(){return this.initialized||console.warn("WAM should be initialized before getting the audioNode"),this._audioNode}set audioNode(e){this._audioNode=e}get initialized(){return this._initialized}set initialized(e){this._initialized=e}async createAudioNode(e){throw new TypeError("createAudioNode() not provided")}async initialize(e){return this._audioNode||(this.audioNode=await this.createAudioNode()),this.initialized=!0,this}async _loadGui(){let e=this._guiModuleUrl;if(!e)throw new TypeError("Gui module not found");return import(e)}async _loadDescriptor(){let e=this._descriptorUrl;if(!e)throw new TypeError("Descriptor not found");let a=await(await fetch(e)).json();return Object.assign(this._descriptor,a),this._descriptor}async createGui(){if(this.initialized||console.warn("Plugin should be initialized before getting the gui"),!this._guiModuleUrl)return;let{createElement:e}=await this._loadGui();return e(this)}destroyGui(){}},ye=Ge,je=e=>{let r=globalThis;class a{static getStorageForCapacity(t,n){if(!n.BYTES_PER_ELEMENT)throw new Error("Pass in a ArrayBuffer subclass");let s=8+(t+1)*n.BYTES_PER_ELEMENT;return new SharedArrayBuffer(s)}constructor(t,n){if(!n.BYTES_PER_ELEMENT)throw new Error("Pass a concrete typed array class as second argument");this._Type=n,this._capacity=(t.byteLength-8)/n.BYTES_PER_ELEMENT,this.buf=t,this.write_ptr=new Uint32Array(this.buf,0,1),this.read_ptr=new Uint32Array(this.buf,4,1),this.storage=new n(this.buf,8,this._capacity)}get type(){return this._Type.name}push(t){let n=Atomics.load(this.read_ptr,0),s=Atomics.load(this.write_ptr,0);if((s+1)%this._storageCapacity()===n)return 0;let o=Math.min(this._availableWrite(n,s),t.length),p=Math.min(this._storageCapacity()-s,o),c=o-p;return this._copy(t,0,this.storage,s,p),this._copy(t,p,this.storage,0,c),Atomics.store(this.write_ptr,0,(s+o)%this._storageCapacity()),o}pop(t){let n=Atomics.load(this.read_ptr,0),s=Atomics.load(this.write_ptr,0);if(s===n)return 0;let o=!Number.isInteger(t),p=Math.min(this._availableRead(n,s),o?t.length:t);if(o){let c=Math.min(this._storageCapacity()-n,p),d=p-c;this._copy(this.storage,n,t,0,c),this._copy(this.storage,0,t,c,d)}return Atomics.store(this.read_ptr,0,(n+p)%this._storageCapacity()),p}get empty(){let t=Atomics.load(this.read_ptr,0);return Atomics.load(this.write_ptr,0)===t}get full(){let t=Atomics.load(this.read_ptr,0);return(Atomics.load(this.write_ptr,0)+1)%this._capacity!==t}get capacity(){return this._capacity-1}get availableRead(){let t=Atomics.load(this.read_ptr,0),n=Atomics.load(this.write_ptr,0);return this._availableRead(t,n)}get availableWrite(){let t=Atomics.load(this.read_ptr,0),n=Atomics.load(this.write_ptr,0);return this._availableWrite(t,n)}_availableRead(t,n){return n>t?n-t:n+this._storageCapacity()-t}_availableWrite(t,n){let s=t-n-1;return n>=t&&(s+=this._storageCapacity()),s}_storageCapacity(){return this._capacity}_copy(t,n,s,o,p){for(let c=0;c<p;c++)s[o+c]=t[n+c]}}if(r.AudioWorkletProcessor){let i=r.webAudioModules.getModuleScope(e);i.RingBuffer||(i.RingBuffer=a)}return a},_e=je,qe=e=>{let r=globalThis;class a{static DefaultArrayCapacity=2;static getStorageForEventCapacity(t,n,s,o=void 0){if(o===void 0?o=a.DefaultArrayCapacity:o=Math.max(o,a.DefaultArrayCapacity),!s.BYTES_PER_ELEMENT)throw new Error("Pass in a ArrayBuffer subclass");let p=n*o;return t.getStorageForCapacity(p,s)}constructor(t,n,s,o,p=void 0){if(!o.BYTES_PER_ELEMENT)throw new Error("Pass in a ArrayBuffer subclass");this._arrayLength=s,this._arrayType=o,this._arrayElementSizeBytes=o.BYTES_PER_ELEMENT,this._arraySizeBytes=this._arrayLength*this._arrayElementSizeBytes,this._sab=n,p===void 0?p=a.DefaultArrayCapacity:p=Math.max(p,a.DefaultArrayCapacity),this._arrayArray=new o(this._arrayLength),this._rb=new t(this._sab,o)}write(t){if(t.length!==this._arrayLength||this._rb.availableWrite<this._arrayLength)return!1;let s=!0;return this._rb.push(t)!=this._arrayLength&&(s=!1),s}read(t,n){if(t.length!==this._arrayLength)return!1;let s=this._rb.availableRead;if(s<this._arrayLength)return!1;n&&s>this._arrayLength&&this._rb.pop(s-this._arrayLength);let o=!1;return this._rb.pop(t)===this._arrayLength&&(o=!0),o}}if(r.AudioWorkletProcessor){let i=r.webAudioModules.getModuleScope(e);i.WamArrayRingBuffer||(i.WamArrayRingBuffer=a)}return a},Ke=qe;var Qe=e=>{let r=globalThis;class a{static DefaultExtraBytesPerEvent=64;static WamEventBaseBytes=13;static WamAutomationEventBytes=a.WamEventBaseBytes+2+8+1;static WamTransportEventBytes=a.WamEventBaseBytes+4+8+8+1+1+1;static WamMidiEventBytes=a.WamEventBaseBytes+1+1+1;static WamBinaryEventBytes=a.WamEventBaseBytes+4;static getStorageForEventCapacity(t,n,s=void 0){s===void 0?s=a.DefaultExtraBytesPerEvent:s=Math.max(s,a.DefaultExtraBytesPerEvent);let o=(Math.max(a.WamAutomationEventBytes,a.WamTransportEventBytes,a.WamMidiEventBytes,a.WamBinaryEventBytes)+s)*n;return t.getStorageForCapacity(o,Uint8Array)}constructor(t,n,s,o=void 0){this._eventSizeBytes={},this._encodeEventType={},this._decodeEventType={},["wam-automation","wam-transport","wam-midi","wam-sysex","wam-mpe","wam-osc","wam-info"].forEach((c,d)=>{let l=0;switch(c){case"wam-automation":l=a.WamAutomationEventBytes;break;case"wam-transport":l=a.WamTransportEventBytes;break;case"wam-mpe":case"wam-midi":l=a.WamMidiEventBytes;break;case"wam-osc":case"wam-sysex":case"wam-info":l=a.WamBinaryEventBytes;break;default:break}this._eventSizeBytes[c]=l,this._encodeEventType[c]=d,this._decodeEventType[d]=c}),this._parameterCode=0,this._parameterCodes={},this._encodeParameterId={},this._decodeParameterId={},this.setParameterIds(s),this._sab=n,o===void 0?o=a.DefaultExtraBytesPerEvent:o=Math.max(o,a.DefaultExtraBytesPerEvent),this._eventBytesAvailable=Math.max(a.WamAutomationEventBytes,a.WamTransportEventBytes,a.WamMidiEventBytes,a.WamBinaryEventBytes)+o,this._eventBytes=new ArrayBuffer(this._eventBytesAvailable),this._eventBytesView=new DataView(this._eventBytes),this._rb=new t(this._sab,Uint8Array),this._eventSizeArray=new Uint8Array(this._eventBytes,0,4),this._eventSizeView=new DataView(this._eventBytes,0,4)}_writeHeader(t,n,s){let o=0;return this._eventBytesView.setUint32(o,t),o+=4,this._eventBytesView.setUint8(o,this._encodeEventType[n]),o+=1,this._eventBytesView.setFloat64(o,Number.isFinite(s)?s:-1),o+=8,o}_encode(t){let n=0,{type:s,time:o}=t;switch(t.type){case"wam-automation":{if(!(t.data.id in this._encodeParameterId))break;let p=this._eventSizeBytes[s];n=this._writeHeader(p,s,o);let{data:c}=t,d=this._encodeParameterId[c.id],{value:l,normalized:u}=c;this._eventBytesView.setUint16(n,d),n+=2,this._eventBytesView.setFloat64(n,l),n+=8,this._eventBytesView.setUint8(n,u?1:0),n+=1}break;case"wam-transport":{let p=this._eventSizeBytes[s];n=this._writeHeader(p,s,o);let{data:c}=t,{currentBar:d,currentBarStarted:l,tempo:u,timeSigNumerator:b,timeSigDenominator:m,playing:g}=c;this._eventBytesView.setUint32(n,d),n+=4,this._eventBytesView.setFloat64(n,l),n+=8,this._eventBytesView.setFloat64(n,u),n+=8,this._eventBytesView.setUint8(n,b),n+=1,this._eventBytesView.setUint8(n,m),n+=1,this._eventBytesView.setUint8(n,g?1:0),n+=1}break;case"wam-mpe":case"wam-midi":{let p=this._eventSizeBytes[s];n=this._writeHeader(p,s,o);let{data:c}=t,{bytes:d}=c,l=0;for(;l<3;)this._eventBytesView.setUint8(n,d[l]),n+=1,l++}break;case"wam-osc":case"wam-sysex":case"wam-info":{let p=null;if(t.type==="wam-info"){let{data:b}=t;p=new TextEncoder().encode(b.instanceId)}else{let{data:b}=t;p=b.bytes}let c=p.length,d=this._eventSizeBytes[s];n=this._writeHeader(d+c,s,o),this._eventBytesView.setUint32(n,c),n+=4;let l=n+c;l>this._eventBytesAvailable&&console.error(`Event requires ${l} bytes but only ${this._eventBytesAvailable} have been allocated!`),new Uint8Array(this._eventBytes,n,c).set(p),n+=c}break;default:break}return new Uint8Array(this._eventBytes,0,n)}_decode(){let t=0,n=this._decodeEventType[this._eventBytesView.getUint8(t)];t+=1;let s=this._eventBytesView.getFloat64(t);switch(s===-1&&(s=void 0),t+=8,n){case"wam-automation":{let o=this._eventBytesView.getUint16(t);t+=2;let p=this._eventBytesView.getFloat64(t);t+=8;let c=!!this._eventBytesView.getUint8(t);if(t+=1,!(o in this._decodeParameterId))break;let d=this._decodeParameterId[o];return{type:n,time:s,data:{id:d,value:p,normalized:c}}}case"wam-transport":{let o=this._eventBytesView.getUint32(t);t+=4;let p=this._eventBytesView.getFloat64(t);t+=8;let c=this._eventBytesView.getFloat64(t);t+=8;let d=this._eventBytesView.getUint8(t);t+=1;let l=this._eventBytesView.getUint8(t);t+=1;let u=this._eventBytesView.getUint8(t)==1;return t+=1,{type:n,time:s,data:{currentBar:o,currentBarStarted:p,tempo:c,timeSigNumerator:d,timeSigDenominator:l,playing:u}}}case"wam-mpe":case"wam-midi":{let o=[0,0,0],p=0;for(;p<3;)o[p]=this._eventBytesView.getUint8(t),t+=1,p++;return{type:n,time:s,data:{bytes:o}}}case"wam-osc":case"wam-sysex":case"wam-info":{let o=this._eventBytesView.getUint32(t);t+=4;let p=new Uint8Array(o);if(p.set(new Uint8Array(this._eventBytes,t,o)),t+=o,n==="wam-info"){let d={instanceId:new TextDecoder().decode(p)};return{type:n,time:s,data:d}}else return{type:n,time:s,data:{bytes:p}}}default:break}return!1}write(...t){let n=t.length,s=this._rb.availableWrite,o=0,p=0;for(;p<n;){let c=t[p],d=this._encode(c),l=d.byteLength,u=0;if(s>=l)l===0?o++:u=this._rb.push(d);else break;s-=u,p++}return p-o}read(){if(this._rb.empty)return[];let t=[],n=this._rb.availableRead,s=0;for(;n>0;){s=this._rb.pop(this._eventSizeArray),n-=s;let o=this._eventSizeView.getUint32(0),p=new Uint8Array(this._eventBytes,0,o-4);s=this._rb.pop(p),n-=s;let c=this._decode();c&&t.push(c)}return t}setParameterIds(t){this._encodeParameterId={},this._decodeParameterId={},t.forEach(n=>{let s=-1;n in this._parameterCodes?s=this._parameterCodes[n]:(s=this._generateParameterCode(),this._parameterCodes[n]=s),this._encodeParameterId[n]=s,this._decodeParameterId[s]=n})}_generateParameterCode(){if(this._parameterCode>65535)throw Error("Too many parameters have been registered!");return this._parameterCode++}}if(r.AudioWorkletProcessor){let i=r.webAudioModules.getModuleScope(e);i.WamEventRingBuffer||(i.WamEventRingBuffer=a)}return a},Ee=Qe,Ye=(e,r,...a)=>{let i=`(${r.toString()})(${a.map(n=>JSON.stringify(n)).join(", ")});`,t=URL.createObjectURL(new Blob([i],{type:"text/javascript"}));return e.addModule(t)},z=Ye,Je=e=>{let r=globalThis;class a{constructor(t){this.info=t,this._value=t.defaultValue}set value(t){this._value=t}get value(){return this._value}set normalizedValue(t){this.value=this.info.denormalize(t)}get normalizedValue(){return this.info.normalize(this.value)}}if(r.AudioWorkletProcessor){let i=r.webAudioModules.getModuleScope(e);i.WamParameter||(i.WamParameter=a)}return a},Xe=Je,Ze=e=>{let r=globalThis,a=(p,c)=>c===0?p:p**1.5**-c,i=(p,c)=>c===0?p:p**1.5**c,t=(p,c,d,l=0)=>a(c===0&&d===1?p:(p-c)/(d-c)||0,l),n=(p,c,d,l=0)=>c===0&&d===1?i(p,l):i(p,l)*(d-c)+c,s=(p,c,d)=>p>=c&&p<=d;class o{constructor(c,d={}){let{type:l,label:u,defaultValue:b,minValue:m,maxValue:g,discreteStep:M,exponent:h,choices:k,units:v}=d;l===void 0&&(l="float"),u===void 0&&(u=""),b===void 0&&(b=0),k===void 0&&(k=[]),l==="boolean"||l==="choice"?(M=1,m=0,k.length?g=k.length-1:g=1):(m===void 0&&(m=0),g===void 0&&(g=1),M===void 0&&(M=0),h===void 0&&(h=0),v===void 0&&(v=""));let E=`Param config error | ${c}: `;if(m>=g)throw Error(E.concat("minValue must be less than maxValue"));if(!s(b,m,g))throw Error(E.concat("defaultValue out of range"));if(M%1||M<0)throw Error(E.concat("discreteStep must be a non-negative integer"));if(M>0&&(m%1||g%1||b%1))throw Error(E.concat("non-zero discreteStep requires integer minValue, maxValue, and defaultValue"));if(l==="choice"&&!k.length)throw Error(E.concat("choice type parameter requires list of strings in choices"));this.id=c,this.label=u,this.type=l,this.defaultValue=b,this.minValue=m,this.maxValue=g,this.discreteStep=M,this.exponent=h,this.choices=k,this.units=v}normalize(c){return t(c,this.minValue,this.maxValue,this.exponent)}denormalize(c){return n(c,this.minValue,this.maxValue,this.exponent)}valueString(c){return this.choices?this.choices[c]:this.units!==""?`${c} ${this.units}`:`${c}`}}if(r.AudioWorkletProcessor){let p=r.webAudioModules.getModuleScope(e);p.WamParameterInfo||(p.WamParameterInfo=o)}return o},et=Ze,tt=e=>{let r=globalThis,a=128,i="0_0";class t{static _tables;static _tableReferences;constructor(s,o,p=0){t._tables||(t._tables={nullTableKey:new Float32Array(0)},t._tableReferences={nullTableKey:[]}),this.info=s,this.values=new Float32Array(a),this._tableKey=i,this._table=t._tables[this._tableKey],this._skew=2;let{discreteStep:c}=s;this._discrete=!!c,this._N=this._discrete?0:o,this._n=0,this._startValue=s.defaultValue,this._endValue=s.defaultValue,this._currentValue=s.defaultValue,this._deltaValue=0,this._inverted=!1,this._changed=!0,this._filled=0,this._discrete?this._skew=0:this.setSkew(p),this.setStartValue(this._startValue)}_removeTableReference(s){if(s===i)return;let{id:o}=this.info,p=t._tableReferences[s];if(p){let c=p.indexOf(o);c!==-1&&p.splice(c,1),p.length===0&&(delete t._tables[s],delete t._tableReferences[s])}}setSkew(s){if(this._skew===s||this._discrete)return;if(s<-1||s>1)throw Error("skew must be in range [-1.0, 1.0]");let o=[this._N,s].join("_"),p=this._tableKey,{id:c}=this.info;if(o!==p){if(t._tables[o]){let d=t._tableReferences[o];d?d.push(c):t._tableReferences[o]=[c]}else{let d=Math.abs(s);d=Math.pow(3-d,d*(d+2));let l=d===1,u=this._N,b=new Float32Array(u+1);if(l)for(let m=0;m<=u;++m)b[m]=m/u;else for(let m=0;m<=u;++m)b[m]=(m/u)**d;t._tables[o]=b,t._tableReferences[o]=[c]}this._removeTableReference(p),this._skew=s,this._tableKey=o,this._table=t._tables[this._tableKey]}}setStartValue(s,o=!0){this._n=this._N,this._startValue=s,this._endValue=s,this._currentValue=s,this._deltaValue=0,this._inverted=!1,o?(this.values.fill(s),this._changed=!0,this._filled=this.values.length):(this._changed=!1,this._filled=0)}setEndValue(s){s!==this._endValue&&(this._n=0,this._startValue=this._currentValue,this._endValue=s,this._deltaValue=this._endValue-this._startValue,this._inverted=this._deltaValue>0&&this._skew>=0||this._deltaValue<=0&&this._skew<0,this._changed=!1,this._filled=0)}process(s,o){if(this.done)return;let p=o-s,c=0,d=this._N-this._n;if(this._discrete||!d)c=p;else{if(d<p&&(c=Math.min(p-d,a),o-=c),o>s)if(this._inverted)for(let l=s;l<o;++l){let u=1-this._table[this._N-++this._n];this.values[l]=this._startValue+u*this._deltaValue}else for(let l=s;l<o;++l){let u=this._table[++this._n];this.values[l]=this._startValue+u*this._deltaValue}c>0&&(s=o,o+=c)}c>0&&(this.values.fill(this._endValue,s,o),this._filled+=c),this._currentValue=this.values[o-1],this._n===this._N&&(this._changed?this._filled>=this.values.length&&(this.setStartValue(this._endValue,!1),this._changed=!0,this._filled=this.values.length):this._changed=!0)}get done(){return this._changed&&this._filled===this.values.length}is(s){return this._endValue===s&&this.done}destroy(){this._removeTableReference(this._tableKey)}}if(r.AudioWorkletProcessor){let n=r.webAudioModules.getModuleScope(e);n.WamParameterInterpolator||(n.WamParameterInterpolator=t)}return t},rt=tt,at=e=>{let r=globalThis,{AudioWorkletProcessor:a,webAudioModules:i}=r,t=r.webAudioModules.getModuleScope(e),{RingBuffer:n,WamEventRingBuffer:s,WamParameter:o,WamParameterInterpolator:p}=t;class c extends a{constructor(l){super();let{groupId:u,moduleId:b,instanceId:m,useSab:g}=l.processorOptions;if(!b)throw Error("must provide moduleId argument in processorOptions!");if(!m)throw Error("must provide instanceId argument in processorOptions!");this.groupId=u,this.moduleId=b,this.instanceId=m,this._samplesPerQuantum=128,this._compensationDelay=0,this._parameterInfo={},this._parameterState={},this._parameterInterpolators={},this._eventQueue=[],this._pendingResponses={},this._useSab=!!g&&!!globalThis.SharedArrayBuffer,this._eventSabReady=!1,this._audioToMainEventSab=null,this._mainToAudioEventSab=null,this._eventWriter=null,this._eventReader=null,this._initialized=!1,this._destroyed=!1,this._eventQueueRequiresSort=!1,i.addWam(this),this.port.onmessage=this._onMessage.bind(this),this._useSab&&this._configureSab()}getCompensationDelay(){return this._compensationDelay}scheduleEvents(...l){let u=0;for(;u<l.length;)this._eventQueue.push({id:0,event:l[u]}),u++;this._eventQueueRequiresSort=this._eventQueue.length>1}emitEvents(...l){i.emitEvents(this,...l)}clearEvents(){this._eventQueue=[]}process(l,u,b){if(!this._initialized)return!0;if(this._destroyed)return!1;this._eventSabReady&&this.scheduleEvents(...this._eventReader.read());let m=this._getProcessingSlices(),g=0;for(;g<m.length;){let{range:M,events:h}=m[g],[k,v]=M,E=0;for(;E<h.length;)this._processEvent(h[E]),E++;this._interpolateParameterValues(k,v),this._process(k,v,l,u,b),g++}return!0}destroy(){this._destroyed=!0,this.port.close(),i.removeWam(this)}_generateWamParameterInfo(){return{}}_initialize(){this._parameterState={},this._parameterInterpolators={},this._parameterInfo=this._generateWamParameterInfo(),Object.keys(this._parameterInfo).forEach(l=>{let u=this._parameterInfo[l];this._parameterState[l]=new o(this._parameterInfo[l]),this._parameterInterpolators[l]=new p(u,256)})}_configureSab(){let u=Object.keys(this._parameterInfo);this._eventSabReady&&(this._eventWriter.setParameterIds(u),this._eventReader.setParameterIds(u)),this.port.postMessage({eventSab:{eventCapacity:1024,parameterIds:u}})}async _onMessage(l){if(l.data.request){let{id:u,request:b,content:m}=l.data,g={id:u,response:b},M=b.split("/"),h=M[0],k=M[1];if(g.content="error",h==="get")if(k==="parameterInfo"){let{parameterIds:v}=m;v.length||(v=Object.keys(this._parameterInfo));let E={},f=0;for(;f<v.length;){let w=v[f];E[w]=this._parameterInfo[w],f++}g.content=E}else if(k==="parameterValues"){let{normalized:v,parameterIds:E}=m;g.content=this._getParameterValues(v,E)}else k==="state"?g.content=this._getState():k==="compensationDelay"&&(g.content=this.getCompensationDelay());else if(h==="set"){if(k==="parameterValues"){let{parameterValues:v}=m;this._setParameterValues(v,!0),delete g.content}else if(k==="state"){let{state:v}=m;this._setState(v),delete g.content}}else if(h==="add"){if(k==="event"){let{event:v}=m;this._eventQueue.push({id:u,event:v}),this._eventQueueRequiresSort=this._eventQueue.length>1;return}}else if(h==="remove"){if(k==="events"){let v=this._eventQueue.map(E=>E.id);this.clearEvents(),g.content=v}}else if(h==="connect"){if(k==="events"){let{wamInstanceId:v,output:E}=m;this._connectEvents(v,E),delete g.content}}else if(h==="disconnect"){if(k==="events"){let{wamInstanceId:v,output:E}=m;this._disconnectEvents(v,E),delete g.content}}else if(h==="initialize"){if(k==="processor")this._initialize(),this._initialized=!0,delete g.content;else if(k==="eventSab"){let{mainToAudioEventSab:v,audioToMainEventSab:E}=m;this._audioToMainEventSab=E,this._mainToAudioEventSab=v;let f=Object.keys(this._parameterInfo);this._eventWriter=new s(n,this._audioToMainEventSab,f),this._eventReader=new s(n,this._mainToAudioEventSab,f),this._eventSabReady=!0,delete g.content}}this.port.postMessage(g)}else l.data.destroy&&this.destroy()}_onTransport(l){console.error("_onTransport not implemented!")}_onMidi(l){console.error("_onMidi not implemented!")}_onSysex(l){console.error("_onMidi not implemented!")}_onMpe(l){console.error("_onMpe not implemented!")}_onOsc(l){console.error("_onOsc not implemented!")}_setState(l){l.parameterValues&&this._setParameterValues(l.parameterValues,!1)}_getState(){return{parameterValues:this._getParameterValues(!1)}}_getParameterValues(l,u){let b={};(!u||!u.length)&&(u=Object.keys(this._parameterState));let m=0;for(;m<u.length;){let g=u[m],M=this._parameterState[g];b[g]={id:g,value:l?M.normalizedValue:M.value,normalized:l},m++}return b}_setParameterValues(l,u){let b=Object.keys(l),m=0;for(;m<b.length;)this._setParameterValue(l[b[m]],u),m++}_setParameterValue(l,u){let{id:b,value:m,normalized:g}=l,M=this._parameterState[b];if(!M)return;g?M.normalizedValue=m:M.value=m;let h=this._parameterInterpolators[b];u?h.setEndValue(M.value):h.setStartValue(M.value)}_interpolateParameterValues(l,u){let b=Object.keys(this._parameterInterpolators),m=0;for(;m<b.length;)this._parameterInterpolators[b[m]].process(l,u),m++}_connectEvents(l,u){i.connectEvents(this.groupId,this.instanceId,l,u)}_disconnectEvents(l,u){if(typeof l>"u"){i.disconnectEvents(this.groupId,this.instanceId);return}i.disconnectEvents(this.groupId,this.instanceId,l,u)}_getProcessingSlices(){let l="add/event",{currentTime:u,sampleRate:b}=r,m={};this._eventQueueRequiresSort&&(this._eventQueue.sort((v,E)=>v.event.time-E.event.time),this._eventQueueRequiresSort=!1);let g=0;for(;g<this._eventQueue.length;){let{id:v,event:E}=this._eventQueue[g],f=E.time-u,w=f>0?Math.round(f*b):0;if(w<this._samplesPerQuantum)m[w]?m[w].push(E):m[w]=[E],v?this.port.postMessage({id:v,response:l}):this._eventSabReady?this._eventWriter.write(E):this.port.postMessage({event:E}),this._eventQueue.shift(),g=-1;else break;g++}let M=[],h=Object.keys(m);h[0]!=="0"&&(h.unshift("0"),m[0]=[]);let k=h.length-1;for(g=0;g<h.length;){let v=h[g],E=parseInt(v),f=g<k?parseInt(h[g+1]):this._samplesPerQuantum;M.push({range:[E,f],events:m[v]}),g++}return M}_processEvent(l){switch(l.type){case"wam-automation":this._setParameterValue(l.data,!0);break;case"wam-transport":this._onTransport(l.data);break;case"wam-midi":this._onMidi(l.data);break;case"wam-sysex":this._onSysex(l.data);break;case"wam-mpe":this._onMpe(l.data);break;case"wam-osc":this._onOsc(l.data);break;default:break}}_process(l,u,b,m,g){console.error("_process not implemented!")}}return r.AudioWorkletProcessor&&(t.WamProcessor||(t.WamProcessor=c)),c},nt=at,ee=_e(),te=Ee(),Me=class extends AudioWorkletNode{static async addModules(e,r){let{audioWorklet:a}=e;await z(a,_e,r),await z(a,Ee,r),await z(a,Ke,r),await z(a,Xe,r),await z(a,et,r),await z(a,rt,r),await z(a,nt,r)}constructor(e,r){let{audioContext:a,groupId:i,moduleId:t,instanceId:n}=e;r.processorOptions={groupId:i,moduleId:t,instanceId:n,...r.processorOptions},super(a,t,r),this.module=e,this._supportedEventTypes=new Set(["wam-automation","wam-transport","wam-midi","wam-sysex","wam-mpe","wam-osc"]),this._messageId=1,this._pendingResponses={},this._pendingEvents={},this._useSab=!1,this._eventSabReady=!1,this._destroyed=!1,this.port.onmessage=this._onMessage.bind(this)}get groupId(){return this.module.groupId}get moduleId(){return this.module.moduleId}get instanceId(){return this.module.instanceId}async getParameterInfo(...e){let r="get/parameterInfo",a=this._generateMessageId();return new Promise(i=>{this._pendingResponses[a]=i,this.port.postMessage({id:a,request:r,content:{parameterIds:e}})})}async getParameterValues(e,...r){let a="get/parameterValues",i=this._generateMessageId();return new Promise(t=>{this._pendingResponses[i]=t,this.port.postMessage({id:i,request:a,content:{normalized:e,parameterIds:r}})})}async setParameterValues(e){let r="set/parameterValues",a=this._generateMessageId();return new Promise(i=>{this._pendingResponses[a]=i,this.port.postMessage({id:a,request:r,content:{parameterValues:e}})})}async getState(){let e="get/state",r=this._generateMessageId();return new Promise(a=>{this._pendingResponses[r]=a,this.port.postMessage({id:r,request:e})})}async setState(e){let r="set/state",a=this._generateMessageId();return new Promise(i=>{this._pendingResponses[a]=i,this.port.postMessage({id:a,request:r,content:{state:e}})})}async getCompensationDelay(){let e="get/compensationDelay",r=this._generateMessageId();return new Promise(a=>{this._pendingResponses[r]=a,this.port.postMessage({id:r,request:e})})}addEventListener(e,r,a){this._supportedEventTypes.has(e)&&super.addEventListener(e,r,a)}removeEventListener(e,r,a){this._supportedEventTypes.has(e)&&super.removeEventListener(e,r,a)}scheduleEvents(...e){let r=0,a=e.length;for(this._eventSabReady&&(r=this._eventWriter.write(...e));r<a;){let i=e[r],t="add/event",n=this._generateMessageId(),s=!1;new Promise((o,p)=>{this._pendingResponses[n]=o,this._pendingEvents[n]=()=>{s||p()},this.port.postMessage({id:n,request:t,content:{event:i}})}).then(o=>{s=!0,delete this._pendingEvents[n],this._onEvent(i)}).catch(o=>{delete this._pendingResponses[n]}),r++}}async clearEvents(){let e="remove/events",r=this._generateMessageId();if(Object.keys(this._pendingEvents).length)return new Promise(i=>{this._pendingResponses[r]=i,this.port.postMessage({id:r,request:e})}).then(i=>{i.forEach(t=>{this._pendingEvents[t](),delete this._pendingEvents[t]})})}connectEvents(e,r){let a="connect/events",i=this._generateMessageId();new Promise((t,n)=>{this._pendingResponses[i]=t,this.port.postMessage({id:i,request:a,content:{wamInstanceId:e,output:r}})})}disconnectEvents(e,r){let a="disconnect/events",i=this._generateMessageId();new Promise((t,n)=>{this._pendingResponses[i]=t,this.port.postMessage({id:i,request:a,content:{wamInstanceId:e,output:r}})})}destroy(){this._audioToMainInterval&&clearInterval(this._audioToMainInterval),this.port.postMessage({destroy:!0}),this.port.close(),this.disconnect(),this._destroyed=!0}_generateMessageId(){return this._messageId++}async _initialize(){let e="initialize/processor",r=this._generateMessageId();return new Promise(a=>{this._pendingResponses[r]=a,this.port.postMessage({id:r,request:e})})}_onMessage(e){let{data:r}=e,{response:a,event:i,eventSab:t}=r;if(a){let{id:n,content:s}=r,o=this._pendingResponses[n];o&&(delete this._pendingResponses[n],o(s))}else if(t){this._useSab=!0;let{eventCapacity:n,parameterIds:s}=t;if(this._eventSabReady){this._eventWriter.setParameterIds(s),this._eventReader.setParameterIds(s);return}this._mainToAudioEventSab=te.getStorageForEventCapacity(ee,n),this._audioToMainEventSab=te.getStorageForEventCapacity(ee,n),this._eventWriter=new te(ee,this._mainToAudioEventSab,s),this._eventReader=new te(ee,this._audioToMainEventSab,s);let o="initialize/eventSab",p=this._generateMessageId();new Promise((c,d)=>{this._pendingResponses[p]=c,this.port.postMessage({id:p,request:o,content:{mainToAudioEventSab:this._mainToAudioEventSab,audioToMainEventSab:this._audioToMainEventSab}})}).then(c=>{this._eventSabReady=!0,this._audioToMainInterval=setInterval(()=>{this._eventReader.read().forEach(l=>{this._onEvent(l)})},100)})}else i&&this._onEvent(i)}_onEvent(e){let{type:r}=e;this.dispatchEvent(new CustomEvent(r,{bubbles:!0,detail:e}))}};var B=e=>Math.max(0,Math.min(1,e)),$=(e,r,a)=>e<r?r:e>a?a:e;function fe(e,r){if(typeof document>"u")return null;let a=document.getElementById(e);return a||(a=document.createElement("style"),a.id=e,a.textContent=r,(document.head||document.documentElement).appendChild(a)),a}function O(e,r){if(!Number.isFinite(r))return 0;let a=Number.isFinite(e.exponent)?Number(e.exponent):0,i=Number.isFinite(e.minValue)?Number(e.minValue):0,t=Number.isFinite(e.maxValue)?Number(e.maxValue):1,n=o=>a===0?o:Math.pow(o,Math.pow(1.5,-a));if(i===0&&t===1)return B(n(r));let s=(r-i)/(t-i||1);return B(n(Number.isFinite(s)?s:0))}function re(e,r){let a=B(r),i=Number.isFinite(e.exponent)?Number(e.exponent):0,t=Number.isFinite(e.minValue)?Number(e.minValue):0,n=Number.isFinite(e.maxValue)?Number(e.maxValue):1,s=d=>i===0?d:Math.pow(d,Math.pow(1.5,i)),o=t===0&&n===1?s(a):s(a)*(n-t)+t,p=Number.isFinite(e.discreteStep)&&Number(e.discreteStep)>0?Number(e.discreteStep):0,c=o;return p>0&&(c=t+Math.round((o-t)/p)*p),$(c,t,n)}function Se(e,r){if(typeof e.format=="function")return e.format(r);if(e.type==="boolean")return r>=.5?"On":"Off";if(Array.isArray(e.choices)&&e.choices.length>0){let p=Number.isFinite(e.minValue)?Number(e.minValue):0;return e.choices[Math.round(r-p)]??String(Math.round(r))}let a=Number.isFinite(e.minValue)?Number(e.minValue):0,t=(Number.isFinite(e.maxValue)?Number(e.maxValue):1)-a,n=Math.abs(r),s=2;t>=500?s=0:t>=20||n>=100?s=1:t>=1?s=2:s=3;let o=r.toFixed(s);return o.includes(".")&&(o=o.replace(/0+$/,"").replace(/\.$/,"")),e.units?`${o} ${e.units}`:o}function it(e,r,a){!e||typeof e.setParameterValues!="function"||!r||Promise.resolve(e.setParameterValues({[r]:{id:r,value:a,normalized:!1}})).catch(()=>{})}function me(e){let r=document.createElement("span");return r.textContent=e,r}var we=`
+.pp-wgk {
+  --wgk-ink: #fbf7ff;
+  --wgk-ink-soft: #e0cff7;
+  --wgk-line: rgba(255, 255, 255, 0.34);
+  --wgk-inset: rgba(24, 8, 52, 0.32);
+  --wgk-value-bg: rgba(20, 6, 44, 0.55);
+  --wgk-accent: #5ce1e6;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  padding: 15px 13px 13px;
+  border-radius: 16px;
+  border: 1px solid var(--wgk-line);
+  color: var(--wgk-ink);
+  font-family: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), inset 0 -1px 0 rgba(0, 0, 0, 0.45), 0 10px 24px rgba(0, 0, 0, 0.4);
+  overflow: hidden;
+  box-sizing: border-box;
+}
+.pp-wgk *, .pp-wgk *::before, .pp-wgk *::after { box-sizing: border-box; }
+.pp-wgk::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(118deg, rgba(255,255,255,0.13) 0%, rgba(255,255,255,0.035) 16%, transparent 34%, rgba(255,255,255,0.025) 68%, transparent 82%);
+  opacity: 0.7;
+}
+.pp-wgk--obsidian {
+  background:
+    repeating-linear-gradient(90deg, rgba(255,255,255,0.014) 0 1px, rgba(0,0,0,0.06) 1px 2px, transparent 2px 4px),
+    radial-gradient(120% 90% at 18% 0%, rgba(52, 78, 98, 0.24), transparent 55%),
+    linear-gradient(155deg, #161b22 0%, #080a0e 46%, #10141b 78%, #06080b 100%);
+  --wgk-line: rgba(255,255,255,0.09);
+}
+.pp-wgk--black {
+  background:
+    repeating-linear-gradient(0deg, rgba(255,255,255,0.012) 0 1px, rgba(0,0,0,0.07) 1px 3px),
+    radial-gradient(130% 90% at 20% 0%, rgba(88, 96, 110, 0.16), transparent 50%),
+    linear-gradient(160deg, #17191d 0%, #090a0c 52%, #101216 100%);
+  --wgk-line: rgba(255,255,255,0.08);
+}
+.pp-wgk--aluminum {
+  background:
+    repeating-linear-gradient(90deg, rgba(255,255,255,0.24) 0 1px, rgba(0,0,0,0.045) 1px 2px, rgba(255,255,255,0.08) 2px 3px),
+    repeating-linear-gradient(0deg, rgba(255,255,255,0.06) 0 1px, rgba(0,0,0,0.025) 1px 3px),
+    linear-gradient(180deg, #f0ede4 0%, #d6d2c6 27%, #bdb8aa 54%, #9f9a8c 81%, #8c887c 100%);
+  --wgk-ink: #24231f;
+  --wgk-ink-soft: #4f4a40;
+  --wgk-line: rgba(40, 36, 28, 0.35);
+  --wgk-inset: rgba(40, 36, 28, 0.16);
+  --wgk-value-bg: rgba(28, 25, 20, 0.86);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.85), inset 0 -2px 4px rgba(0,0,0,0.3), 0 10px 24px rgba(0,0,0,0.4);
+}
+.pp-wgk--silver {
+  background:
+    repeating-linear-gradient(90deg, rgba(255,255,255,0.26) 0 1px, rgba(0,0,0,0.05) 1px 2px, rgba(255,255,255,0.09) 2px 4px),
+    linear-gradient(180deg, #eceff3 0%, #cdd2da 30%, #aeb5c0 61%, #8d95a2 86%, #7b8390 100%);
+  --wgk-ink: #0f1c33;
+  --wgk-ink-soft: #3d4d68;
+  --wgk-line: rgba(12, 25, 48, 0.28);
+  --wgk-inset: rgba(8, 20, 42, 0.14);
+  --wgk-value-bg: rgba(9, 19, 39, 0.88);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.9), inset 0 -2px 4px rgba(0,0,0,0.32), 0 10px 24px rgba(0,0,0,0.42);
+}
+.pp-wgk--slate {
+  background:
+    repeating-linear-gradient(90deg, rgba(255,255,255,0.02) 0 1px, rgba(0,0,0,0.05) 1px 3px),
+    linear-gradient(180deg, #2b333e 0%, #1a2029 40%, #10151c 100%);
+  --wgk-line: rgba(255,255,255,0.09);
+}
+.pp-wgk--purple {
+  background:
+    radial-gradient(120% 100% at 15% 0%, rgba(124, 58, 237, 0.26), transparent 54%),
+    radial-gradient(100% 85% at 92% 10%, rgba(34, 211, 238, 0.14), transparent 58%),
+    linear-gradient(155deg, #211636 0%, #0e0a18 48%, #171126 100%);
+  --wgk-line: rgba(196, 181, 253, 0.2);
+}
+.pp-wgk--glass {
+  background:
+    radial-gradient(100% 85% at 50% 0%, rgba(76, 29, 149, 0.22), transparent 62%),
+    linear-gradient(180deg, rgba(15, 18, 30, 0.7), rgba(4, 6, 12, 0.92));
+  --wgk-line: rgba(167, 139, 250, 0.2);
+}
+.pp-wgk--console {
+  background:
+    repeating-linear-gradient(90deg, rgba(255,255,255,0.05) 0 1px, rgba(0,0,0,0.05) 1px 2px, transparent 2px 4px),
+    linear-gradient(180deg, #34312c 0%, #211f1c 34%, #171614 100%);
+  --wgk-line: rgba(255,255,255,0.1);
+}
+.pp-wgk--borderless {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  overflow: visible;
+}
+.pp-wgk--borderless::before { display: none; }
+.pp-wgk--borderless .pp-wgk-screw { display: none; }
+.pp-wgk-screw {
+  position: absolute;
+  z-index: 3;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #f1eee6, #8c8a82 52%, #3d3a35);
+  box-shadow: inset 0 1px 1px rgba(255,255,255,0.65), 0 1px 2px rgba(0,0,0,0.55);
+  pointer-events: none;
+  opacity: 0.85;
+}
+.pp-wgk-screw::after {
+  content: "";
+  position: absolute;
+  left: 1px;
+  right: 1px;
+  top: 3.4px;
+  height: 1.2px;
+  background: rgba(25, 24, 22, 0.7);
+  transform: rotate(-28deg);
+}
+.pp-wgk-screw--tl { top: 6px; left: 6px; }
+.pp-wgk-screw--tr { top: 6px; right: 6px; }
+.pp-wgk-screw--bl { bottom: 6px; left: 6px; }
+.pp-wgk-screw--br { bottom: 6px; right: 6px; }
+.pp-wgk-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 3px 10px;
+  min-width: 0;
+}
+.pp-wgk-title-wrap { display: flex; flex-direction: column; gap: 1px; min-width: 0; flex: 1 1 130px; }
+.pp-wgk-kicker { font-size: 7.5px; font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase; color: var(--wgk-ink-soft); line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pp-wgk-title { display: inline-flex; align-items: center; gap: 7px; min-width: 0; font-size: 21px; font-weight: 700; letter-spacing: 0.04em; line-height: 1.1; color: var(--wgk-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pp-wgk-title-dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--wgk-accent); box-shadow: 0 0 10px var(--wgk-accent); }
+.pp-wgk-subtitle { flex: 0 1 auto; max-width: 100%; font-size: 8px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--wgk-accent); text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.4; }
+.pp-wgk-tagline { margin-top: -3px; font-size: 9px; line-height: 1.35; color: var(--wgk-ink-soft); }
+.pp-wgk-body { display: flex; flex-direction: column; gap: 9px; min-width: 0; }
+.pp-wgk-section { display: flex; align-items: center; gap: 7px; min-width: 0; font-size: 8px; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; color: var(--wgk-ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pp-wgk-section::after { content: ""; flex: 1 1 auto; min-width: 12px; height: 1px; background: linear-gradient(90deg, var(--wgk-line), transparent); }
+.pp-wgk-panel { min-width: 0; padding: 8px; border-radius: 11px; border: 1px solid var(--wgk-line); background: var(--wgk-inset); box-shadow: inset 0 1px 0 rgba(255,255,255,0.05); }
+.pp-wgk-panel--navy { border-color: rgba(56, 189, 248, 0.3); background: radial-gradient(120% 120% at 20% 0%, #172b4d 0%, #0a162b 54%, #050c19 100%); color: #e2edff; box-shadow: inset 0 1px 0 rgba(255,255,255,0.14), inset 0 -2px 6px rgba(0,0,0,0.55), 0 3px 8px rgba(0,0,0,0.35); }
+.pp-wgk-grid { display: grid; grid-template-columns: repeat(var(--wgk-cols, 2), minmax(0, 1fr)); gap: var(--wgk-gap, 8px); align-items: start; min-width: 0; }
+@media (max-width: 330px) {
+  .pp-wgk-grid[data-narrow="true"] { grid-template-columns: repeat(var(--wgk-narrow, 1), minmax(0, 1fr)); }
+}
+.pp-wgk-knob { display: flex; flex-direction: column; align-items: center; gap: 3px; width: 100%; min-width: 0; user-select: none; -webkit-user-select: none; }
+.pp-wgk-knob-label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 8.5px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--wgk-ink-soft); line-height: 1.25; }
+.pp-wgk-knob-stage { position: relative; width: 100%; max-width: var(--wgk-knob-size, 72px); aspect-ratio: 1 / 1; border-radius: 50%; touch-action: none; cursor: ns-resize; outline: none; filter: drop-shadow(0 3px 4px rgba(0,0,0,0.35)); --wgk-pulse: 0; --wgk-spring: 0; }
+.pp-wgk-knob-stage:focus-visible { box-shadow: 0 0 0 2px var(--wgk-accent), 0 0 12px var(--wgk-accent); }
+.pp-wgk-knob-stage.is-hot { filter: drop-shadow(0 3px 4px rgba(0,0,0,0.35)) drop-shadow(0 0 calc(5px + var(--wgk-pulse, 0) * 13px) color-mix(in srgb, var(--wgk-accent) 72%, transparent)); }
+.pp-wgk-knob-aura { position: absolute; inset: -9%; z-index: 0; border-radius: 50%; pointer-events: none; background: radial-gradient(circle, color-mix(in srgb, var(--wgk-accent) 72%, transparent) 0%, color-mix(in srgb, var(--wgk-accent) 34%, transparent) 42%, transparent 70%); opacity: calc(0.13 + var(--wgk-pulse, 0) * 0.72); transform: scale(calc(0.9 + var(--wgk-spring, 0) * 0.24)); filter: blur(5px); }
+.pp-wgk-knob-svg { position: relative; z-index: 1; display: block; width: 100%; height: 100%; overflow: visible; }
+.pp-wgk-knob-value { max-width: 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 1px 5px; border-radius: 4px; background: var(--wgk-value-bg); color: var(--wgk-accent); font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 8.5px; font-weight: 700; line-height: 1.4; text-align: center; box-shadow: inset 0 1px 2px rgba(0,0,0,0.45); }
+.pp-wgk-fader { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 100%; min-width: 0; user-select: none; -webkit-user-select: none; }
+.pp-wgk-fader-label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 8.5px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--wgk-ink-soft); line-height: 1.25; }
+.pp-wgk-fader-stage { position: relative; width: 46px; max-width: 100%; height: var(--wgk-fader-h, 160px); border-radius: 12px; border: 1px solid var(--wgk-line); background: linear-gradient(90deg, rgba(0,0,0,0.35), rgba(255,255,255,0.04) 50%, rgba(0,0,0,0.35)); box-shadow: inset 0 2px 6px rgba(0,0,0,0.55); touch-action: none; cursor: ns-resize; outline: none; }
+.pp-wgk-fader-stage:focus-visible { box-shadow: 0 0 0 2px var(--wgk-accent), inset 0 2px 6px rgba(0,0,0,0.55); }
+.pp-wgk-fader-slot { position: absolute; left: 50%; top: 12px; bottom: 12px; width: 5px; margin-left: -2.5px; border-radius: 3px; background: #06080c; box-shadow: inset 0 1px 3px rgba(0,0,0,0.9), 0 1px 0 rgba(255,255,255,0.08); overflow: hidden; }
+.pp-wgk-fader-fill { position: absolute; left: 0; right: 0; bottom: 0; height: 50%; border-radius: 3px; background: linear-gradient(0deg, var(--wgk-accent), color-mix(in srgb, var(--wgk-accent) 38%, #0b1220)); box-shadow: 0 0 10px var(--wgk-accent); opacity: 0.85; }
+.pp-wgk-fader-ticks { position: absolute; inset: 10px 4px; pointer-events: none; background: repeating-linear-gradient(0deg, transparent 0 14px, var(--wgk-line) 14px 15px); opacity: 0.55; }
+.pp-wgk-fader-thumb { position: absolute; left: 50%; width: 36px; height: 22px; margin-left: -18px; margin-bottom: -11px; bottom: 50%; border-radius: 6px; border: 1px solid rgba(255,255,255,0.28); background: linear-gradient(180deg, #f0f3f7 0%, #a9b1bc 38%, #4d5663 46%, #2a3039 62%, #6a7480 100%); box-shadow: 0 3px 7px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.65); pointer-events: none; }
+.pp-wgk-fader-thumb::after { content: ""; position: absolute; left: 7px; right: 7px; top: 10px; height: 2px; border-radius: 1px; background: var(--wgk-accent); box-shadow: 0 0 7px var(--wgk-accent); }
+.pp-wgk-fader-value { max-width: 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 1px 5px; border-radius: 4px; background: var(--wgk-value-bg); color: var(--wgk-accent); font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 8.5px; font-weight: 700; line-height: 1.4; text-align: center; }
+.pp-wgk-switch { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.pp-wgk-switch-label { font-size: 8px; font-weight: 700; letter-spacing: 0.15em; text-transform: uppercase; color: var(--wgk-ink-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pp-wgk-switch-btn { display: flex; align-items: center; justify-content: space-between; gap: 7px; width: 100%; min-width: 0; min-height: 38px; padding: 5px 8px; border-radius: 9px; border: 1px solid var(--wgk-line); background: linear-gradient(180deg, rgba(255,255,255,0.07), rgba(0,0,0,0.24)); color: var(--wgk-ink); font-family: inherit; cursor: pointer; touch-action: manipulation; box-shadow: inset 0 1px 0 rgba(255,255,255,0.12), 0 2px 4px rgba(0,0,0,0.28); }
+.pp-wgk-switch-btn:focus-visible { outline: 2px solid var(--wgk-accent); outline-offset: 2px; }
+.pp-wgk-switch-rail { position: relative; flex: none; width: 40px; height: 21px; border-radius: 999px; background: linear-gradient(180deg, #10141b, #262d38); box-shadow: inset 0 2px 4px rgba(0,0,0,0.7), 0 1px 0 rgba(255,255,255,0.12); transition: background 140ms ease, box-shadow 140ms ease; }
+.pp-wgk-switch-knob { position: absolute; top: 2px; left: 2px; width: 17px; height: 17px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffffff, #b6bdc8 55%, #535c69); box-shadow: 0 2px 4px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.8); transition: transform 140ms ease; }
+.pp-wgk-switch-btn[aria-checked="true"] .pp-wgk-switch-knob { transform: translateX(19px); }
+.pp-wgk-switch-btn[aria-checked="true"] .pp-wgk-switch-rail { background: color-mix(in srgb, var(--wgk-accent) 55%, #0a1320); box-shadow: inset 0 2px 4px rgba(0,0,0,0.45), 0 0 9px color-mix(in srgb, var(--wgk-accent) 48%, transparent); }
+.pp-wgk-switch-text { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; font-size: 8.5px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--wgk-ink); }
+.pp-wgk-btns { display: grid; grid-template-columns: repeat(var(--wgk-btn-cols, 2), minmax(0, 1fr)); gap: 4px; min-width: 0; }
+.pp-wgk-btn { min-width: 0; min-height: 34px; padding: 0 4px; border-radius: 8px; border: 1px solid var(--wgk-line); background: linear-gradient(180deg, rgba(255,255,255,0.07), rgba(0,0,0,0.2)); color: var(--wgk-ink-soft); font-family: inherit; font-size: 9px; font-weight: 700; letter-spacing: 0.04em; cursor: pointer; touch-action: manipulation; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: inset 0 1px 0 rgba(255,255,255,0.09), 0 2px 4px rgba(0,0,0,0.24); }
+.pp-wgk-btn:focus-visible { outline: 2px solid var(--wgk-accent); outline-offset: 1px; }
+.pp-wgk-btns--pill .pp-wgk-btn { border-radius: 999px; }
+.pp-wgk-btns--key .pp-wgk-btn { min-height: 31px; border-radius: 6px; font-family: "JetBrains Mono", ui-monospace, monospace; }
+.pp-wgk-btns--push .pp-wgk-btn { min-height: 41px; border-radius: 5px; padding: 0 2px; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 9.5px; letter-spacing: 0.02em; border-color: rgba(255,255,255,0.16); background: linear-gradient(180deg, #3a3f47 0%, #1c2026 45%, #0d0f12 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,0.22), 0 3px 5px rgba(0,0,0,0.55); }
+.pp-wgk-btns--push .pp-wgk-btn[aria-pressed="true"] { background: linear-gradient(180deg, color-mix(in srgb, var(--wgk-accent) 72%, #fff 8%), color-mix(in srgb, var(--wgk-accent) 52%, #000 25%)); border-color: var(--wgk-accent); color: #061018; box-shadow: inset 0 1px 0 rgba(255,255,255,0.55), 0 0 12px color-mix(in srgb, var(--wgk-accent) 55%, transparent); }
+.pp-wgk-btns--push .pp-wgk-btn[aria-pressed="true"] span { color: #061018; }
+.pp-wgk-ledmeter { position: relative; display: inline-flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
+.pp-wgk-reactive-wrap { position: relative; display: block; width: 100%; min-width: 0; line-height: 0; }
+.pp-wgk-reactive-trail { position: absolute !important; inset: 0; width: 100% !important; height: 100% !important; pointer-events: none; mix-blend-mode: screen; background: transparent !important; border: 0 !important; box-shadow: none !important; border-radius: inherit; opacity: calc(0.46 + var(--wgk-peak, 0) * 0.3); }
+.pp-wgk--live .pp-wgk-title-dot { animation: pp-wgk-dot-breathe 1.2s ease-in-out infinite; }
+@keyframes pp-wgk-dot-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.35); } }
+.pp-wgk-ledmeter-label { font-size: 7.5px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--wgk-ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.pp-wgk-ledmeter-track { display: flex; gap: 2px; padding: 3px; border-radius: 5px; border: 1px solid var(--wgk-line); background: rgba(0,0,0,0.46); box-shadow: inset 0 2px 5px rgba(0,0,0,0.7); }
+.pp-wgk-ledmeter--vertical .pp-wgk-ledmeter-track { flex-direction: column-reverse; width: var(--wgk-led-w, 18px); }
+.pp-wgk-ledmeter--vertical .pp-wgk-led { width: 100%; height: 4px; border-radius: 1px; }
+.pp-wgk-ledmeter--horizontal .pp-wgk-ledmeter-track { flex-direction: row; height: var(--wgk-led-h, 14px); }
+.pp-wgk-ledmeter--horizontal .pp-wgk-led { flex: 1 1 0; min-width: 2px; height: 100%; border-radius: 1px; }
+
+/* ---- Purple Frutiger Aero skin: frosted amethyst faceplates ---- */
+.pp-wgk.pp-wgk--obsidian:not(.pp-wgk--borderless),
+.pp-wgk.pp-wgk--black:not(.pp-wgk--borderless),
+.pp-wgk.pp-wgk--aluminum:not(.pp-wgk--borderless),
+.pp-wgk.pp-wgk--silver:not(.pp-wgk--borderless),
+.pp-wgk.pp-wgk--slate:not(.pp-wgk--borderless),
+.pp-wgk.pp-wgk--glass:not(.pp-wgk--borderless),
+.pp-wgk.pp-wgk--purple:not(.pp-wgk--borderless),
+.pp-wgk.pp-wgk--console:not(.pp-wgk--borderless) {
+  --wgk-ink: #fbf7ff;
+  --wgk-ink-soft: #e0cff7;
+  --wgk-line: rgba(255, 255, 255, 0.38);
+  --wgk-inset: rgba(24, 8, 52, 0.34);
+  --wgk-value-bg: rgba(18, 5, 40, 0.6);
+  background:
+    radial-gradient(120% 90% at 14% 0%, rgba(92, 225, 230, 0.24), transparent 52%),
+    radial-gradient(110% 90% at 92% 8%, rgba(255, 110, 199, 0.22), transparent 54%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0.06) 38%, rgba(255, 255, 255, 0.03) 100%),
+    linear-gradient(160deg, #5a2aa0 0%, #3b1869 48%, #240f4a 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.48) !important;
+  color: var(--wgk-ink) !important;
+  box-shadow:
+    0 16px 36px rgba(12, 2, 30, 0.5),
+    0 0 26px rgba(199, 125, 255, 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 0.62),
+    inset 0 -2px 10px rgba(20, 5, 44, 0.35) !important;
+}
+.pp-wgk::before {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.3) 0%, rgba(255, 255, 255, 0.08) 24%, transparent 46%),
+    radial-gradient(120% 80% at 14% 0%, rgba(92, 225, 230, 0.2), transparent 55%) !important;
+  opacity: 1;
+}
+.pp-wgk-screw {
+  background: radial-gradient(circle at 35% 30%, #ffffff, #d9b8ff 52%, #7c3aed);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.9), 0 0 8px rgba(199, 125, 255, 0.7), 0 1px 2px rgba(14, 3, 34, 0.55);
+  opacity: 0.95;
+}
+.pp-wgk-screw::after { background: rgba(60, 24, 120, 0.65); }
+.pp-wgk-kicker { color: #a9f4f7; text-shadow: 0 0 10px rgba(92, 225, 230, 0.6); }
+.pp-wgk-title { color: #ffffff; text-shadow: 0 1px 12px rgba(199, 125, 255, 0.65); }
+.pp-wgk-title-dot { width: 9px; height: 9px; box-shadow: 0 0 10px var(--wgk-accent), 0 0 22px rgba(199, 125, 255, 0.85); }
+.pp-wgk-subtitle { color: #a9f4f7; text-shadow: 0 0 10px rgba(92, 225, 230, 0.55); }
+.pp-wgk-tagline { color: #ecdfff; }
+.pp-wgk-section { color: #d6c3f5; }
+.pp-wgk-section::after { background: linear-gradient(90deg, rgba(92, 225, 230, 0.6), rgba(199, 125, 255, 0.3), transparent); }
+.pp-wgk-panel,
+.pp-wgk-panel--navy {
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.04) 60%, rgba(255, 255, 255, 0.02) 100%),
+    radial-gradient(120% 110% at 18% 0%, rgba(92, 225, 230, 0.22), transparent 56%),
+    rgba(28, 10, 60, 0.5);
+  color: #fbf7ff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), inset 0 -2px 6px rgba(14, 3, 34, 0.35), 0 4px 10px rgba(14, 3, 34, 0.25);
+}
+.pp-wgk-knob-label,
+.pp-wgk-fader-label,
+.pp-wgk-switch-label,
+.pp-wgk-ledmeter-label { color: #ecdfff; text-shadow: 0 1px 4px rgba(20, 5, 44, 0.55); }
+.pp-wgk-knob-stage { filter: drop-shadow(0 4px 6px rgba(10, 2, 28, 0.5)); }
+.pp-wgk-knob-stage.is-hot { filter: drop-shadow(0 4px 6px rgba(10, 2, 28, 0.5)) drop-shadow(0 0 calc(6px + var(--wgk-pulse, 0) * 14px) color-mix(in srgb, var(--wgk-accent) 80%, transparent)); }
+.pp-wgk-knob-value,
+.pp-wgk-fader-value {
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 999px;
+  padding: 1px 7px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.04) 50%, rgba(255, 255, 255, 0.02)), rgba(18, 5, 40, 0.62);
+  color: #a9f4f7;
+  text-shadow: 0 0 8px rgba(92, 225, 230, 0.65);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32), 0 2px 6px rgba(10, 2, 28, 0.35);
+}
+.pp-wgk-fader-stage {
+  border: 1px solid rgba(255, 255, 255, 0.36);
+  border-radius: 14px;
+  background:
+    linear-gradient(90deg, rgba(16, 5, 38, 0.72), rgba(104, 54, 178, 0.55) 50%, rgba(16, 5, 38, 0.72));
+  box-shadow: inset 0 2px 7px rgba(8, 1, 24, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 6px 14px rgba(12, 2, 30, 0.35);
+}
+.pp-wgk-fader-slot {
+  width: 7px;
+  margin-left: -3.5px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(8, 1, 24, 0.85), rgba(30, 10, 66, 0.75));
+  box-shadow: inset 0 1px 4px rgba(4, 0, 16, 0.85), 0 0 0 1px rgba(255, 255, 255, 0.16);
+}
+.pp-wgk-fader-fill {
+  border-radius: 999px;
+  background: linear-gradient(0deg, var(--wgk-accent), #c77dff 55%, #ff6ec7 100%);
+  box-shadow: 0 0 12px var(--wgk-accent), 0 0 20px rgba(199, 125, 255, 0.55);
+  opacity: 1;
+}
+.pp-wgk-fader-ticks { opacity: 0.4; }
+.pp-wgk-fader-thumb {
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  background: linear-gradient(180deg, #ffffff 0%, #f3e6ff 30%, #c79bff 46%, #7c3aed 54%, #a877ff 100%);
+  box-shadow: 0 4px 12px rgba(14, 3, 34, 0.55), 0 0 16px rgba(199, 125, 255, 0.7), inset 0 2px 0 rgba(255, 255, 255, 0.95), inset 0 -4px 6px rgba(70, 25, 130, 0.6);
+}
+.pp-wgk-fader-thumb::after {
+  top: 9px;
+  height: 3px;
+  border-radius: 999px;
+  background: #ffffff;
+  box-shadow: 0 0 9px var(--wgk-accent), 0 0 16px rgba(92, 225, 230, 0.8);
+}
+.pp-wgk-switch-btn {
+  border: 1px solid rgba(255, 255, 255, 0.42);
+  border-radius: 999px;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.3) 0%, rgba(255, 255, 255, 0.08) 48%, rgba(255, 255, 255, 0.03) 100%),
+    linear-gradient(180deg, rgba(120, 68, 196, 0.6), rgba(60, 26, 122, 0.62));
+  color: #ffffff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 4px 10px rgba(14, 3, 34, 0.32);
+}
+.pp-wgk-switch-rail {
+  background: linear-gradient(180deg, rgba(10, 2, 28, 0.8), rgba(60, 26, 122, 0.7));
+  box-shadow: inset 0 2px 4px rgba(4, 0, 16, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.24);
+}
+.pp-wgk-switch-knob {
+  background: radial-gradient(circle at 35% 30%, #ffffff, #f0e2ff 55%, #c77dff);
+  box-shadow: 0 2px 5px rgba(14, 3, 34, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+.pp-wgk-switch-btn[aria-checked="true"] .pp-wgk-switch-rail {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0.05) 50%, rgba(255, 255, 255, 0.02)),
+    linear-gradient(180deg, #8b5cf6, #3fc8d8);
+  box-shadow: inset 0 2px 4px rgba(14, 3, 34, 0.4), 0 0 14px rgba(92, 225, 230, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.45);
+}
+.pp-wgk-btn {
+  position: relative;
+  overflow: hidden;
+  border-radius: 999px !important;
+  border: 1px solid rgba(255, 255, 255, 0.42);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.1) 46%, rgba(255, 255, 255, 0.04) 100%),
+    linear-gradient(180deg, rgba(130, 76, 204, 0.64), rgba(64, 28, 128, 0.66));
+  color: #fbf7ff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.58), 0 4px 10px rgba(14, 3, 34, 0.3);
+}
+.pp-wgk-btn:hover {
+  filter: brightness(1.14);
+  border-color: rgba(255, 255, 255, 0.78);
+  box-shadow: 0 0 16px rgba(199, 125, 255, 0.45), 0 0 10px rgba(92, 225, 230, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.75);
+}
+.pp-wgk-btns--push .pp-wgk-btn {
+  border-radius: 12px !important;
+  border-color: rgba(255, 255, 255, 0.46);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.42) 0%, rgba(255, 255, 255, 0.12) 44%, rgba(255, 255, 255, 0.04) 54%, rgba(255, 255, 255, 0.12) 100%),
+    linear-gradient(180deg, #8b5cf6 0%, #5b21b6 55%, #3b1869 100%);
+  color: #ffffff;
+  box-shadow: 0 5px 12px rgba(14, 3, 34, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.7), inset 0 -3px 6px rgba(24, 6, 52, 0.45);
+}
+.pp-wgk-btns--push .pp-wgk-btn[aria-pressed="true"] {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.62) 0%, rgba(255, 255, 255, 0.16) 44%, rgba(255, 255, 255, 0.05) 54%, rgba(255, 255, 255, 0.16) 100%),
+    linear-gradient(180deg, #c77dff 0%, #7c3aed 46%, #3fc8d8 100%);
+  border-color: rgba(255, 255, 255, 0.85);
+  color: #ffffff;
+  box-shadow: 0 0 18px rgba(92, 225, 230, 0.6), 0 0 26px rgba(199, 125, 255, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+.pp-wgk-btns--push .pp-wgk-btn[aria-pressed="true"] span { color: #ffffff; }
+.pp-wgk-ledmeter-track {
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(14, 4, 34, 0.72), rgba(48, 20, 94, 0.55));
+  box-shadow: inset 0 2px 5px rgba(6, 1, 18, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+.pp-wgk-ledmeter--vertical .pp-wgk-led,
+.pp-wgk-ledmeter--horizontal .pp-wgk-led { border-radius: 999px; }
+.pp-wgk-reactive-trail { mix-blend-mode: screen; opacity: calc(0.55 + var(--wgk-peak, 0) * 0.3); }
+
+/* ---- Built-in plugin preset bar (Purple Frutiger Aero) ---- */
+.pp-wgk-presetbar {
+  flex: 1 0 100%;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  padding: 4px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.3) 0%, rgba(255, 255, 255, 0.08) 46%, rgba(255, 255, 255, 0.03) 100%),
+    linear-gradient(180deg, rgba(92, 225, 230, 0.22), rgba(59, 24, 105, 0.6));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 4px 12px rgba(10, 2, 28, 0.35);
+}
+.pp-wgk-presetbar[hidden] { display: none; }
+.pp-wgk-preset-arrow {
+  flex: none;
+  width: 27px;
+  height: 27px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.62);
+  background:
+    radial-gradient(circle at 35% 26%, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.18) 38%, transparent 60%),
+    linear-gradient(180deg, rgba(199, 125, 255, 0.92), rgba(92, 60, 168, 0.92) 52%, rgba(46, 18, 96, 0.95));
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  touch-action: manipulation;
+  text-shadow: 0 1px 3px rgba(20, 5, 44, 0.7);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.78), 0 2px 6px rgba(10, 2, 28, 0.42);
+}
+.pp-wgk-preset-arrow:hover,
+.pp-wgk-preset-save:hover,
+.pp-wgk-preset-confirm:hover,
+.pp-wgk-preset-cancel:hover { filter: brightness(1.14); }
+.pp-wgk-preset-arrow:focus-visible,
+.pp-wgk-preset-save:focus-visible,
+.pp-wgk-preset-confirm:focus-visible,
+.pp-wgk-preset-cancel:focus-visible,
+.pp-wgk-preset-select:focus-visible { outline: 2px solid var(--wgk-accent); outline-offset: 1px; }
+.pp-wgk-preset-pick { position: relative; flex: 1 1 auto; min-width: 0; display: flex; align-items: center; }
+.pp-wgk-preset-select {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  min-width: 0;
+  height: 27px;
+  padding: 0 22px 0 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.42);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0.05) 52%, rgba(255, 255, 255, 0.02)),
+    rgba(18, 5, 40, 0.62);
+  color: #a9f4f7;
+  font-family: inherit;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), inset 0 -1px 2px rgba(8, 1, 24, 0.4);
+  text-shadow: 0 0 8px rgba(92, 225, 230, 0.55);
+}
+.pp-wgk-preset-select option,
+.pp-wgk-preset-select optgroup { background: #2a1150; color: #fbf7ff; font-weight: 600; }
+.pp-wgk-preset-pick::after {
+  content: "\\25BE";
+  position: absolute;
+  right: 9px;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+  font-size: 9px;
+  color: #e9d5ff;
+  text-shadow: 0 0 6px rgba(199, 125, 255, 0.8);
+}
+.pp-wgk-preset-save {
+  flex: none;
+  height: 27px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.1) 48%, rgba(255, 255, 255, 0.03)),
+    linear-gradient(180deg, #ff8fd6 0%, #d946ef 46%, #7c3aed 100%);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+  text-shadow: 0 1px 3px rgba(70, 15, 100, 0.6);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 3px 8px rgba(14, 3, 34, 0.4), 0 0 12px rgba(255, 110, 199, 0.32);
+}
+.pp-wgk-preset-save[data-state="saved"] { filter: brightness(1.22); }
+.pp-wgk-preset-form { flex: 1 0 100%; display: flex; align-items: center; gap: 5px; min-width: 0; }
+.pp-wgk-preset-form[hidden] { display: none; }
+.pp-wgk-preset-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 27px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  background: rgba(18, 5, 40, 0.68);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 10px;
+  font-weight: 600;
+  outline: none;
+  box-shadow: inset 0 2px 4px rgba(8, 1, 24, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+.pp-wgk-preset-input::placeholder { color: rgba(224, 207, 247, 0.6); }
+.pp-wgk-preset-input:focus-visible { border-color: var(--wgk-accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--wgk-accent) 45%, transparent), inset 0 2px 4px rgba(8, 1, 24, 0.5); }
+.pp-wgk-preset-confirm,
+.pp-wgk-preset-cancel {
+  flex: none;
+  height: 27px;
+  padding: 0 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  font-family: inherit;
+  font-size: 9px;
+  font-weight: 700;
+  color: #ffffff;
+  cursor: pointer;
+  touch-action: manipulation;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0.05)),
+    linear-gradient(180deg, rgba(130, 76, 204, 0.8), rgba(64, 28, 128, 0.85));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 2px 6px rgba(10, 2, 28, 0.4);
+}
+.pp-wgk-preset-confirm {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0.08)),
+    linear-gradient(180deg, #8b5cf6, #3fc8d8);
+  border-color: rgba(255, 255, 255, 0.7);
+}
+@media (max-width: 330px) {
+  .pp-wgk-preset-save { padding: 0 8px; }
+}
+
+/* ---- FL Studio skin: graphite faceplates, tangerine and lime LEDs ---- */
+.pp-wgk { --wgk-accent: #FF8800 !important; --wgk-lime: #4ADE80; }
+.pp-wgk input[type="range"] { accent-color: #FF8800; }
+.pp-wgk.pp-wgk--obsidian:not(.pp-wgk--borderless),
+.pp-wgk.pp-wgk--black:not(.pp-wgk--borderless),
+.pp-wgk.pp-wgk--aluminum:not(.pp-wgk--borderless),
+.pp-wgk.pp-wgk--silver:not(.pp-wgk--borderless),
+.pp-wgk.pp-wgk--slate:not(.pp-wgk--borderless),
+.pp-wgk.pp-wgk--glass:not(.pp-wgk--borderless),
+.pp-wgk.pp-wgk--purple:not(.pp-wgk--borderless),
+.pp-wgk.pp-wgk--console:not(.pp-wgk--borderless) {
+  --wgk-ink: #E3E8EC;
+  --wgk-ink-soft: #9AA5AE;
+  --wgk-line: #111315;
+  --wgk-inset: #1F2326;
+  --wgk-value-bg: #15181A;
+  border-radius: 3px !important;
+  background: linear-gradient(180deg, #30363B 0%, #262B2F 44%, #23272B 46%, #1C2023 100%) !important;
+  border: 1px solid #111315 !important;
+  color: var(--wgk-ink) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), inset 0 -1px 0 rgba(0, 0, 0, 0.55), 0 8px 20px rgba(0, 0, 0, 0.45) !important;
+}
+.pp-wgk .pp-wgk-body canvas,
+.pp-wgk canvas {
+  border: 1px solid #111315 !important;
+  border-radius: 3px !important;
+  background: #0B0D0E !important;
+  box-shadow: inset 0 2px 7px rgba(0, 0, 0, 0.8), 0 1px 0 rgba(255, 255, 255, 0.05) !important;
+}
+.pp-wgk .pp-wgk-reactive-wrap {
+  border-radius: 3px;
+  overflow: hidden;
+}
+.pp-wgk canvas.pp-wgk-reactive-trail {
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.pp-wgk::before { background: none !important; opacity: 0 !important; }
+.pp-wgk-screw { display: none !important; }
+.pp-wgk-kicker { color: #FFB259 !important; text-shadow: none !important; letter-spacing: 0.16em; }
+.pp-wgk-title { color: #F2F5F7 !important; text-shadow: none !important; }
+.pp-wgk-title-dot { width: 8px !important; height: 8px !important; background: #4ADE80 !important; box-shadow: 0 0 8px rgba(74, 222, 128, 0.75) !important; }
+.pp-wgk-subtitle { color: #FFB259 !important; text-shadow: none !important; }
+.pp-wgk-tagline { color: #9AA5AE !important; }
+.pp-wgk-section { color: #A7B0B8 !important; text-shadow: none !important; }
+.pp-wgk-section::after { background: linear-gradient(90deg, #3A4147, transparent) !important; }
+.pp-wgk-panel,
+.pp-wgk-panel--navy {
+  border: 1px solid #111315 !important;
+  border-radius: 3px !important;
+  background: #15181A !important;
+  color: #E3E8EC !important;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.6) !important;
+}
+.pp-wgk-knob-label,
+.pp-wgk-fader-label,
+.pp-wgk-switch-label,
+.pp-wgk-ledmeter-label { color: #A7B0B8 !important; text-shadow: none !important; }
+.pp-wgk-knob-stage { filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.5)) !important; }
+.pp-wgk-knob-value,
+.pp-wgk-fader-value {
+  border: 1px solid #111315 !important;
+  border-radius: 2px !important;
+  background: #101214 !important;
+  color: #4ADE80 !important;
+  text-shadow: 0 0 6px rgba(74, 222, 128, 0.35) !important;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.6) !important;
+}
+.pp-wgk-fader-stage {
+  border: 1px solid #111315 !important;
+  border-radius: 3px !important;
+  background: linear-gradient(90deg, #0B0D0E, #23282C 50%, #0B0D0E) !important;
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.8) !important;
+}
+.pp-wgk-fader-slot {
+  border-radius: 2px !important;
+  background: #101214 !important;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.9) !important;
+}
+.pp-wgk-fader-fill {
+  border-radius: 1px !important;
+  background: linear-gradient(0deg, #FF8800, #FFB259) !important;
+  box-shadow: none !important;
+  opacity: 1 !important;
+}
+.pp-wgk-fader-ticks { opacity: 0.35 !important; }
+.pp-wgk-fader-thumb {
+  border-radius: 2px !important;
+  border: 1px solid #0B0D0E !important;
+  background: linear-gradient(180deg, #79828B 0%, #4C555D 44%, #2B3035 52%, #3A4148 100%) !important;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.3) !important;
+}
+.pp-wgk-fader-thumb::after {
+  top: 50% !important;
+  height: 2px !important;
+  margin-top: -1px;
+  border-radius: 1px !important;
+  background: #FF8800 !important;
+  box-shadow: 0 0 4px rgba(255, 136, 0, 0.7) !important;
+}
+.pp-wgk-switch-btn {
+  border: 1px solid #111315 !important;
+  border-radius: 3px !important;
+  background: linear-gradient(180deg, #3A4148, #2A2F34) !important;
+  color: #E3E8EC !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+}
+.pp-wgk-switch-rail {
+  border-radius: 2px !important;
+  background: #101214 !important;
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.8) !important;
+}
+.pp-wgk-switch-knob {
+  border-radius: 1px !important;
+  background: radial-gradient(circle at 35% 30%, #ffffff, #b6bdc8 55%, #535c69) !important;
+}
+.pp-wgk-switch-btn[aria-checked="true"] .pp-wgk-switch-rail {
+  background: #4ADE80 !important;
+  box-shadow: 0 0 8px rgba(74, 222, 128, 0.6) !important;
+}
+.pp-wgk-btn {
+  border-radius: 3px !important;
+  border: 1px solid #111315 !important;
+  background: linear-gradient(180deg, #3E464D 0%, #32383E 50%, #2A2F34 100%) !important;
+  color: #DDE3E8 !important;
+  text-shadow: none !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 1px 2px rgba(0, 0, 0, 0.4) !important;
+}
+.pp-wgk-btn:hover {
+  filter: brightness(1.12) !important;
+  border-color: #111315 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
+}
+.pp-wgk-btns--push .pp-wgk-btn {
+  border-radius: 2px !important;
+  border-color: #111315 !important;
+  background: linear-gradient(180deg, #3E464D 0%, #32383E 50%, #2A2F34 100%) !important;
+  color: #E3E8EC !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 1px 2px rgba(0, 0, 0, 0.4) !important;
+}
+.pp-wgk-btns--push .pp-wgk-btn[aria-pressed="true"] {
+  background: linear-gradient(180deg, #FFA033 0%, #FF8800 55%, #E07400 100%) !important;
+  border-color: #111315 !important;
+  color: #1B1205 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 0 8px rgba(255, 136, 0, 0.45) !important;
+}
+.pp-wgk-btns--push .pp-wgk-btn[aria-pressed="true"] span { color: #1B1205 !important; }
+.pp-wgk-btns:not(.pp-wgk-btns--push) .pp-wgk-btn[aria-pressed="true"] {
+  background: linear-gradient(180deg, #FFA033 0%, #FF8800 55%, #E07400 100%) !important;
+  border-color: #111315 !important;
+  color: #1B1205 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 0 8px rgba(255, 136, 0, 0.4) !important;
+}
+.pp-wgk-btns:not(.pp-wgk-btns--push) .pp-wgk-btn[aria-pressed="true"] span { color: #1B1205 !important; }
+.pp-wgk-ledmeter-track {
+  border: 1px solid #111315 !important;
+  border-radius: 2px !important;
+  background: #101214 !important;
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.8) !important;
+}
+.pp-wgk-ledmeter--vertical .pp-wgk-led,
+.pp-wgk-ledmeter--horizontal .pp-wgk-led { border-radius: 1px !important; }
+.pp-wgk-presetbar {
+  border-radius: 999px !important;
+  border: 1px solid #111315 !important;
+  padding: 3px 4px !important;
+  background: linear-gradient(180deg, #2E3338 0%, #23272B 100%) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 1px 2px rgba(0, 0, 0, 0.45) !important;
+}
+.pp-wgk-preset-arrow {
+  width: 25px !important;
+  height: 25px !important;
+  border-radius: 50% !important;
+  border: 1px solid #111315 !important;
+  background: linear-gradient(180deg, #3E454C, #2A2F34) !important;
+  color: #FFB259 !important;
+  text-shadow: none !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 1px 2px rgba(0, 0, 0, 0.45) !important;
+}
+.pp-wgk-preset-arrow:hover {
+  background: linear-gradient(180deg, #FFA033, #E07400) !important;
+  color: #1B1205 !important;
+}
+.pp-wgk-preset-select {
+  height: 25px !important;
+  border-radius: 999px !important;
+  border: 1px solid #111315 !important;
+  background: linear-gradient(180deg, #171A1C, #101214) !important;
+  color: #E3E8EC !important;
+  padding: 0 22px 0 11px !important;
+  text-shadow: none !important;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.75), 0 1px 0 rgba(255, 255, 255, 0.05) !important;
+}
+.pp-wgk-preset-select:focus-visible {
+  outline: 2px solid #FF8800 !important;
+  outline-offset: 1px;
+}
+.pp-wgk-preset-pick { border-radius: 999px; overflow: hidden; }
+.pp-wgk-preset-select option,
+.pp-wgk-preset-select optgroup { background: #282D32 !important; color: #E3E8EC !important; }
+.pp-wgk-preset-pick::after { color: #FF8800 !important; text-shadow: none !important; }
+.pp-wgk-preset-save {
+  height: 25px !important;
+  border-radius: 999px !important;
+  border: 1px solid #111315 !important;
+  background: linear-gradient(180deg, #FFA033 0%, #FF8800 52%, #E07400 100%) !important;
+  color: #1B1205 !important;
+  text-shadow: none !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 0 8px rgba(255, 136, 0, 0.3) !important;
+}
+.pp-wgk-preset-input {
+  height: 25px !important;
+  border-radius: 999px !important;
+  border: 1px solid #111315 !important;
+  background: #101214 !important;
+  color: #ffffff !important;
+  padding: 0 11px !important;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.6) !important;
+}
+.pp-wgk-preset-input::placeholder { color: #7B868E !important; }
+.pp-wgk-preset-confirm,
+.pp-wgk-preset-cancel {
+  height: 25px !important;
+  border-radius: 999px !important;
+  border: 1px solid #111315 !important;
+  background: linear-gradient(180deg, #3E464D, #2A2F34) !important;
+  color: #E3E8EC !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1) !important;
+}
+.pp-wgk-preset-confirm { background: linear-gradient(180deg, #FFA033, #E07400) !important; color: #1B1205 !important; }
+`,Pe={obsidian:["#6A737C","#3A4148","#15181A"],black:["#565E66","#2C3237","#0C0E10"],bakelite:["#FFB259","#C96A00","#4A2A04"],aluminum:["#F2F5F7","#C9D0D6","#7B868E"],red:["#FF9A8E","#FF4D3D","#7A1A12"],blue:["#B8E4FF","#3D9AD9","#143A5A"],green:["#B8F7CF","#4ADE80","#145A32"],navy:["#8E9AA6","#3A4652","#131A21"],cream:["#FFFFFF","#E3E8EC","#98A2AA"]},J="#FF8800",Le="#FFB259",ie="#4ADE80";function q(e,r,a,i){let t=(i-90)*Math.PI/180;return{x:e+Math.cos(t)*a,y:r+Math.sin(t)*a}}function Re(e,r,a,i,t){let n=q(e,r,a,i),s=q(e,r,a,t),o=Math.abs(t-i)>180?1:0;return`M ${n.x.toFixed(2)} ${n.y.toFixed(2)} A ${a} ${a} 0 ${o} 1 ${s.x.toFixed(2)} ${s.y.toFixed(2)}`}function st(e,r,a,i,t=0){let n=document.createElementNS("http://www.w3.org/2000/svg","svg");n.setAttribute("viewBox","0 0 100 100"),n.setAttribute("class","pp-wgk-knob-svg"),n.setAttribute("aria-hidden","true");let s=Pe[e]||Pe.obsidian,o=-135+B(t)*270,p=q(50,50,39.6,o),c=q(50,50,45.2,o),d=[];for(let l=0;l<=12;l++){let u=-135+270*l/12,b=l%2===0,m=q(50,50,b?45.5:46.2,u),g=q(50,50,b?49:48.2,u);d.push(`<line x1="${m.x.toFixed(2)}" y1="${m.y.toFixed(2)}" x2="${g.x.toFixed(2)}" y2="${g.y.toFixed(2)}" stroke="rgba(210,218,224,${b?.7:.36})" stroke-width="${b?1.5:1}" stroke-linecap="round"/>`)}return n.innerHTML=`
+    <defs>
+      <radialGradient id="wgk-body-${i}" cx="34%" cy="28%" r="78%">
+        <stop offset="0%" stop-color="${s[0]}"/>
+        <stop offset="46%" stop-color="${s[1]}"/>
+        <stop offset="100%" stop-color="${s[2]}"/>
+      </radialGradient>
+      <filter id="wgk-glow-${i}" x="-60%" y="-60%" width="220%" height="220%">
+        <feGaussianBlur stdDeviation="2.3" result="blur"/>
+        <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+      </filter>
+      <linearGradient id="wgk-arc-${i}" x1="10%" y1="90%" x2="90%" y2="10%">
+        <stop offset="0%" stop-color="${J}"/>
+        <stop offset="62%" stop-color="${Le}"/>
+        <stop offset="100%" stop-color="${ie}"/>
+      </linearGradient>
+    </defs>
+    <circle cx="50" cy="50" r="41.5" fill="rgba(10,12,14,0.45)" stroke="rgba(255,255,255,0.14)" stroke-width="0.8"/>
+    <g>${d.join("")}</g>
+    <path d="${Re(50,50,41.5,-135,135)}" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="4" stroke-linecap="round"/>
+    <path class="pp-wgk-knob-arc-glow" d="" fill="none" stroke="url(#wgk-arc-${i})" stroke-width="5.2" stroke-linecap="round" filter="url(#wgk-glow-${i})" opacity="0.6"/>
+    <path class="pp-wgk-knob-arc" d="" fill="none" stroke="url(#wgk-arc-${i})" stroke-width="2.8" stroke-linecap="round"/>
+    <line class="pp-wgk-knob-default" x1="${p.x.toFixed(2)}" y1="${p.y.toFixed(2)}" x2="${c.x.toFixed(2)}" y2="${c.y.toFixed(2)}" stroke="${ie}" stroke-width="2.1" stroke-linecap="round" filter="url(#wgk-glow-${i})" opacity="0.95"/>
+    <circle cx="50" cy="50" r="29" fill="rgba(8,10,12,0.65)"/>
+    <circle cx="50" cy="50" r="27.5" fill="url(#wgk-body-${i})" stroke="#0B0D0E" stroke-width="1.2"/>
+    <path d="M 27 50 A 23 23 0 0 1 50 27 A 23 23 0 0 1 73 50 A 23 23 0 0 0 50 38 A 23 23 0 0 0 27 50 Z" fill="rgba(255,255,255,0.16)"/>
+    <circle cx="50" cy="50" r="27.5" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="0.9"/>
+    <circle cx="50" cy="50" r="20.5" fill="none" stroke="rgba(0,0,0,0.45)" stroke-width="0.8"/>
+    <g class="pp-wgk-knob-pointer" transform="rotate(-135 50 50)">
+      <line x1="50" y1="25.5" x2="50" y2="36.5" stroke="${a}" stroke-width="3.2" stroke-linecap="round"/>
+      <circle cx="50" cy="24.2" r="2.2" fill="${ie}"/>
+    </g>
+  `,n}var ot="riffbox-studio",lt=3,oe="kv",ae=null;function Te(){return ae||(ae=new Promise(e=>{if(typeof indexedDB>"u"){e(null);return}let r=!1,a=i=>{r||(r=!0,e(i))};try{let i=indexedDB.open(ot,lt);i.onupgradeneeded=()=>{let t=i.result;t.objectStoreNames.contains("kv")||t.createObjectStore("kv"),t.objectStoreNames.contains("covers")||t.createObjectStore("covers"),t.objectStoreNames.contains("audioBlobs")||t.createObjectStore("audioBlobs"),t.objectStoreNames.contains("downloadedWams")||t.createObjectStore("downloadedWams")},i.onsuccess=()=>a(i.result),i.onerror=()=>a(null),i.onblocked=()=>a(null),window.setTimeout(()=>a(null),3e3)}catch{a(null)}}),ae)}function xe(e){return`pluginUserPresets:${e}`}function De(e){let r={};if(!e||typeof e!="object"||Array.isArray(e))return r;for(let[a,i]of Object.entries(e)){let t=Number(i);a&&Number.isFinite(t)&&(r[a]=t)}return r}function We(e){if(!Array.isArray(e))return[];let r=[],a=new Set;for(let i=0;i<e.length;i++){let t=e[i];if(!t||typeof t!="object")continue;let n=t,s=typeof n.name=="string"?n.name.trim().slice(0,32):"";if(!s)continue;let o=typeof n.id=="string"&&n.id?n.id:`p${i}`,p=o,c=1;for(;a.has(p);)c+=1,p=`${o}-${c}`;a.add(p);let d=Number.isFinite(Number(n.createdAt))?Number(n.createdAt):Date.now();r.push({id:p,name:s,createdAt:d,values:De(n.values)})}return r}function ze(e){return`riffbox:${xe(e)}`}function de(e){try{let r=window.localStorage.getItem(ze(e));return r?We(JSON.parse(r)):[]}catch{return[]}}function ne(e,r){try{return window.localStorage.setItem(ze(e),JSON.stringify(r)),!0}catch{return!1}}async function pt(e){let r=await Te();return r?new Promise(a=>{try{let i=r.transaction(oe,"readonly").objectStore(oe).get(xe(e));i.onsuccess=()=>a(We(i.result)),i.onerror=()=>a(de(e))}catch{a(de(e))}}):de(e)}async function ct(e,r){let a=await Te();return a?new Promise(i=>{try{let t=a.transaction(oe,"readwrite");t.objectStore(oe).put(JSON.parse(JSON.stringify(r)),xe(e)),t.oncomplete=()=>i(!0),t.onerror=()=>i(ne(e,r)),t.onabort=()=>i(ne(e,r))}catch{i(ne(e,r))}}):ne(e,r)}var Ae=new WeakMap,Q=null,Ve=0;function dt(e){if(!e||typeof e!="object"&&typeof e!="function")return null;let r=Q;return r&&!r.node?(r.node=e,Ae.set(e,r),Q=null,r):Ae.get(e)??null}function ut(e,r){if(!e)return;let a=dt(e);a&&a.addControl(r)}function gt(e){let r=[],a=new Set;for(let i of e??[]){if(!i||typeof i.name!="string")continue;let t=i.name.trim().slice(0,40)||"Preset",n=t.toLowerCase();a.has(n)||(a.add(n),r.push({name:t,values:De(i.values)}))}return!a.has("init")&&!a.has("default")&&r.unshift({name:"Init",values:{}}),r}function mt(e,r,a){let i=(a.presetId||a.title||"plugin").trim()||"plugin";e.dataset.ppPluginId=i;let t=gt(a.presets),n=[],s=[],o="__custom",p=!1,c=!1,d="",l=document.createElement("div");l.className="pp-wgk-presetbar",l.setAttribute("role","group"),l.setAttribute("aria-label","Plugin presets");let u=document.createElement("button");u.type="button",u.className="pp-wgk-preset-arrow pp-wgk-preset-prev",u.textContent="\u25C0",u.title="Previous preset",u.setAttribute("aria-label","Previous preset");let b=document.createElement("button");b.type="button",b.className="pp-wgk-preset-arrow pp-wgk-preset-next",b.textContent="\u25B6",b.title="Next preset",b.setAttribute("aria-label","Next preset");let m=document.createElement("span");m.className="pp-wgk-preset-pick";let g=document.createElement("select");g.className="pp-wgk-preset-select",g.setAttribute("aria-label","Preset"),g.title="Choose a factory or user preset",m.appendChild(g);let M=document.createElement("button");M.type="button",M.className="pp-wgk-preset-save",M.textContent="+ Save",M.title="Save the current knob positions as a custom preset",M.setAttribute("aria-label","Save current settings as a custom preset"),l.append(u,m,b,M);let h=document.createElement("form");h.className="pp-wgk-preset-form",h.hidden=!0;let k=document.createElement("input");k.type="text",k.className="pp-wgk-preset-input",k.maxLength=32,k.placeholder="Preset name",k.setAttribute("aria-label","New preset name"),k.autocomplete="off",k.spellcheck=!1;let v=document.createElement("button");v.type="submit",v.className="pp-wgk-preset-confirm",v.textContent="Save";let E=document.createElement("button");E.type="button",E.className="pp-wgk-preset-cancel",E.textContent="Cancel",h.append(k,v,E),r.append(l,h);let f=()=>[...t.map((x,_)=>({key:`f:${_}`,kind:"factory",name:x.name,values:x.values})),...n.map(x=>({key:`u:${x.id}`,kind:"user",name:x.name,values:x.values}))],w=()=>{let x=new Set,_=[];for(let S of s)x.has(S.paramId)||(x.add(S.paramId),_.push(S));return _},A=()=>{let x={};for(let _ of w()){let S=_.getValue();Number.isFinite(S)&&(x[_.paramId]=S)}return x},V=(x,_)=>Object.prototype.hasOwnProperty.call(x,_.paramId)&&Number.isFinite(x[_.paramId])?x[_.paramId]:_.defaultValue,F=x=>{let _=w();if(_.length===0)return!1;for(let S of _){let N=S.getValue(),C=V(x.values,S);if(!Number.isFinite(N)||Math.abs(N-C)>Math.max(1e-4,Math.abs(C)*5e-4))return!1}return!0},P=()=>{let x=JSON.stringify([t.map(_=>_.name),n.map(_=>[_.id,_.name])]);if(x!==d){d=x,g.innerHTML="";let _=document.createElement("option");_.value="__custom",_.textContent="Custom",_.disabled=!0,g.appendChild(_);let S=document.createElement("optgroup");S.label="Factory Presets",t.forEach((C,T)=>{let ce=document.createElement("option");ce.value=`f:${T}`,ce.textContent=C.name,S.appendChild(ce)}),g.appendChild(S);let N=document.createElement("optgroup");if(N.label="User Saved Presets",n.length===0){let C=document.createElement("option");C.value="__none",C.textContent="No saved presets yet",C.disabled=!0,N.appendChild(C)}else n.forEach(C=>{let T=document.createElement("option");T.value=`u:${C.id}`,T.textContent=C.name,N.appendChild(T)});g.appendChild(N)}g.value=o,g.value!==o&&(g.value="__custom")},L=()=>{if(c||p)return;let _=f().find(S=>F(S));o=_?_.key:"__custom",P()},y=(x,_,S)=>{try{e.dispatchEvent(new CustomEvent("pp-wgk-preset",{bubbles:!0,composed:!0,detail:{pluginId:i,presetName:x,presetKind:_,values:{...S}}}))}catch{}},I=x=>{c=!0;try{let _=new Map;for(let S of w())_.set(S.paramId,V(x.values,S));for(let S of s){let N=_.get(S.paramId);if(N!==void 0)try{S.apply(N)}catch{}}}finally{c=!1}o=x.key,P(),y(x.name,x.kind,A())},R=x=>{let _=f();if(_.length===0)return;let S=_.findIndex(T=>T.key===o),N=S<0?x>0?0:_.length-1:(S+x+_.length)%_.length;I(_[N]);let C=g.value;g.value=C};u.addEventListener("click",()=>R(-1)),b.addEventListener("click",()=>R(1)),g.addEventListener("change",()=>{let x=f().find(_=>_.key===g.value);x?I(x):P()});let X="",pe=()=>{let x=f().find(S=>S.key===o),_=`My Preset ${n.length+1}`;x&&x.name.toLowerCase()!=="init"&&(_=`${x.name} Custom`),n.some(S=>S.name.toLowerCase()===_.toLowerCase())&&(_=`My Preset ${n.length+1}`),X=_,k.value=_,h.hidden=!1,window.setTimeout(()=>{try{k.focus({preventScroll:!0}),k.select()}catch{}},0)},G=()=>{h.hidden=!0},Z=(x,_)=>{M.textContent=x,M.dataset.state=_?"saved":"error",window.setTimeout(()=>{p||(M.textContent="+ Save",delete M.dataset.state)},1300)},W=async()=>{let x=k.value.trim().slice(0,32)||X||`My Preset ${n.length+1}`,_=A(),S=n.find(T=>T.name.toLowerCase()===x.toLowerCase()),N="";if(S)S.values=_,S.createdAt=Date.now(),N=`u:${S.id}`;else{Ve+=1;let T=`p${Date.now().toString(36)}${Ve.toString(36)}`;n.push({id:T,name:x,values:_,createdAt:Date.now()}),N=`u:${T}`}let C=await ct(i,n);p||(G(),o=N,P(),Z(C?"Saved":"Save failed",C),y(x,"user",_))};M.addEventListener("click",()=>{if(!h.hidden){G();return}pe()}),E.addEventListener("click",()=>{G();try{M.focus({preventScroll:!0})}catch{}}),k.addEventListener("keydown",x=>{x.key==="Escape"&&(x.preventDefault(),G())}),h.addEventListener("submit",x=>{x.preventDefault(),W()});let U=()=>{window.setTimeout(L,0)};e.addEventListener("pointerup",U),e.addEventListener("keyup",U),e.addEventListener("wheel",()=>window.setTimeout(L,30),{passive:!0});let j={node:null,element:l,addControl:x=>{s.push(x)}};return Q=j,P(),(async()=>{let x=await pt(i);if(p)return;n=x;let _=f();o.startsWith("u:")&&!_.some(S=>S.key===o)&&(o="__custom"),P(),L()})(),{element:l,destroy:()=>{p=!0,Q===j&&(Q=null),e.removeEventListener("pointerup",U),e.removeEventListener("keyup",U)}}}function $e(e){fe("pp-wgk-base",we);let r=document.createElement("div");if(r.className=`pp-wgk pp-wgk--${e.variant||"obsidian"}${e.borderless?" pp-wgk--borderless":""}`,e.accent&&r.style.setProperty("--wgk-accent",e.accent),e.screws!==!1&&!e.borderless)for(let d of["tl","tr","bl","br"]){let l=document.createElement("span");l.className=`pp-wgk-screw pp-wgk-screw--${d}`,r.appendChild(l)}let a=document.createElement("div");a.className="pp-wgk-head";let i=document.createElement("div");if(i.className="pp-wgk-title-wrap",e.title){let d=document.createElement("span");d.className="pp-wgk-kicker",d.textContent=e.brand||"PocketProd \xB7 WAM 2.0",i.appendChild(d)}let t=document.createElement("span");t.className="pp-wgk-title";let n=document.createElement("span");n.className="pp-wgk-title-dot";let s=document.createElement("span");if(s.textContent=e.title,s.style.minWidth="0",s.style.overflow="hidden",s.style.textOverflow="ellipsis",t.append(n,s),i.appendChild(t),a.appendChild(i),e.subtitle){let d=me(e.subtitle);d.className="pp-wgk-subtitle",a.appendChild(d)}let o=mt(r,a,e);r.appendChild(a);let p=null;e.tagline&&(p=document.createElement("div"),p.className="pp-wgk-tagline",p.textContent=e.tagline,r.appendChild(p));let c=document.createElement("div");return c.className="pp-wgk-body",r.appendChild(c),{root:r,body:c,header:a,titleEl:t,taglineEl:p,presetBar:o.element}}function Oe(e=2,r={}){fe("pp-wgk-base",we);let a=document.createElement("div");return a.className="pp-wgk-grid",a.style.setProperty("--wgk-cols",String(e)),r.gap&&a.style.setProperty("--wgk-gap",r.gap),r.narrowCols&&(a.dataset.narrow="true",a.style.setProperty("--wgk-narrow",String(r.narrowCols))),a}var ue=0;function ht(e,r,a){e.dataset.paramId=r,e.addEventListener("pp-wgk-host-set",i=>{let t=i.detail?.value;typeof t=="number"&&Number.isFinite(t)&&a(t)})}function bt(e,r,a){try{e.dispatchEvent(new CustomEvent("pp-wgk-input",{bubbles:!0,composed:!0,detail:{paramId:r,value:a}}))}catch{}}function Ue(e,r,a,i={}){fe("pp-wgk-base",we),ue+=1;let t={...r||{},id:r&&typeof r.id=="string"&&r.id||`param-${ue}`,minValue:Number.isFinite(r?.minValue)?r?.minValue:0,maxValue:Number.isFinite(r?.maxValue)?r?.maxValue:1,defaultValue:Number.isFinite(r?.defaultValue)?r?.defaultValue:0};i.label&&(t.label=i.label),i.format&&(t.format=i.format);let n=i.accent||J,s=i.size||70,o=i.cap||"obsidian",p=i.pointerColor||(o==="aluminum"||o==="cream"?"#1b2028":Le),c=t.label||t.id,d=document.createElement("div");if(d.className="pp-wgk-knob",d.style.setProperty("--wgk-knob-size",`${s}px`),d.style.setProperty("--wgk-accent",n),i.showLabel!==!1){let y=me(c.toUpperCase());y.className="pp-wgk-knob-label",y.title=c,d.appendChild(y)}let l=document.createElement("div");l.className="pp-wgk-knob-stage",l.tabIndex=0,l.setAttribute("role","slider"),l.setAttribute("aria-label",c);let u=O(t,Number.isFinite(Number(t.defaultValue))?Number(t.defaultValue):0),b=st(o,n,p,ue,u);l.appendChild(b),d.appendChild(l);let m=null;i.showValue!==!1&&(m=me(""),m.className="pp-wgk-knob-value",d.appendChild(m));let g=b.querySelector(".pp-wgk-knob-arc"),M=b.querySelector(".pp-wgk-knob-arc-glow"),h=b.querySelector(".pp-wgk-knob-pointer"),k=document.createElement("span");k.className="pp-wgk-knob-aura",k.setAttribute("aria-hidden","true"),l.insertBefore(k,b),e&&_t(e,d,l,M,g,n);let v=Number(t.minValue),E=Number(t.maxValue),f=Number(t.defaultValue),w=re(t,O(t,Number.isFinite(a)?a:f)),A=()=>{let y=O(t,w),I=-135+y*270;if(g&&M)if(y>.004){let R=Re(50,50,41.5,-135,I);g.setAttribute("d",R),M.setAttribute("d",R),g.style.opacity="1",M.style.opacity="0.7"}else g.setAttribute("d",""),M.setAttribute("d","");h&&h.setAttribute("transform",`rotate(${I.toFixed(2)} 50 50)`),m&&(m.textContent=Se(t,w)),l.setAttribute("aria-valuemin",String(v)),l.setAttribute("aria-valuemax",String(E)),l.setAttribute("aria-valuenow",String(w)),l.setAttribute("aria-valuetext",Se(t,w))},V=(y,I=!1)=>{if(!Number.isFinite(y))return;let R=re(t,O(t,y));if(!I&&Math.abs(R-w)<1e-12){A();return}w=R,A(),I&&(i.onInput?i.onInput(w):it(e,t.id,w),bt(d,t.id,w))},F=(y,I=!1)=>V(re(t,B(y)),I),P=null;l.addEventListener("pointerdown",y=>{if(!(y.button!==void 0&&y.button!==0)){P={pointerId:y.pointerId,startY:y.clientY,startNorm:O(t,w)};try{l.setPointerCapture(y.pointerId)}catch{}l.style.cursor="grabbing",l.focus({preventScroll:!0}),y.preventDefault()}}),l.addEventListener("pointermove",y=>{if(!P||P.pointerId!==y.pointerId)return;let I=y.shiftKey?480:150;F(P.startNorm+(P.startY-y.clientY)/I,!0)});let L=y=>{!P||y&&P.pointerId!==y.pointerId||(P=null,l.style.cursor="ns-resize")};return l.addEventListener("pointerup",L),l.addEventListener("pointercancel",L),l.addEventListener("lostpointercapture",L),l.addEventListener("wheel",y=>{y.preventDefault();let I=O(t,w),R=(y.deltaY<0?1:-1)*(y.shiftKey?.008:.025);F(I+R,!0)},{passive:!1}),l.addEventListener("dblclick",()=>V(f,!0)),l.addEventListener("keydown",y=>{let I=O(t,w);if(y.key==="ArrowUp"||y.key==="ArrowRight")I+=y.shiftKey?.1:.02;else if(y.key==="ArrowDown"||y.key==="ArrowLeft")I-=y.shiftKey?.1:.02;else if(y.key==="PageUp")I+=.1;else if(y.key==="PageDown")I-=.1;else if(y.key==="Home")I=0;else if(y.key==="End")I=1;else return;y.preventDefault(),F(I,!0)}),e&&ut(e,{paramId:t.id,getValue:()=>w,apply:y=>V(y,!0),defaultValue:f}),ht(d,t.id,y=>V(y,!1)),A(),{el:d,info:t,getValue:()=>w,setValue:V,setFromCode:y=>{Number.isFinite(y)&&(w=re(t,O(t,y)),A())}}}var H=32,D=64,Fe=new WeakMap;function ft(){return typeof performance<"u"&&typeof performance.now=="function"?performance.now():Date.now()}function Ie(e,r=0,a=1){let i=Number(e);return Number.isFinite(i)?$(i,r,a):r}function Ce(e){let r={level:0,rms:0,peak:0,transient:0,spring:0,kick:0,bass:0,mid:0,high:0,spectrum:new Float32Array(H),wave:new Float32Array(D),active:!1,analyser:null,time:0};return{node:e,state:r,analyser:null,freq:null,timeBytes:null,timeFloat:null,triedAnalyser:!1,lastSample:0,prevPeak:0,slowLevel:0,spring:0,springVel:0,kick:0,lastKick:0,meterLevel:0,meterPeak:0,meterAt:0,rawWave:[]}}function wt(e){if(e.triedAnalyser)return;e.triedAnalyser=!0;let r=e.node,a=null;try{if(r&&typeof r.getAnalyser=="function"){let i=r.getAnalyser();i&&typeof i.getByteFrequencyData=="function"&&(a=i)}}catch{}if(!a)try{let i=r&&r.context;if(i&&typeof i.createAnalyser=="function"&&typeof r.connect=="function"){let t=i.createAnalyser();t.fftSize=512,t.smoothingTimeConstant=.78,t.minDecibels=-92,t.maxDecibels=-8,r.connect(t),a=t}}catch{a=null}if(a){e.analyser=a;try{e.freq=new Uint8Array(a.frequencyBinCount),e.timeBytes=new Uint8Array(a.fftSize),e.timeFloat=new Float32Array(a.fftSize)}catch{e.analyser=null}}}function xt(e,r){if(r-e.meterAt<30)return;e.meterAt=r;let a=e.node,i=null;try{a&&typeof a.getMeterState=="function"&&(i=a.getMeterState())}catch{i=null}if(!i||typeof i!="object"){e.meterLevel=0,e.meterPeak=0;return}let t=0,n=0,s=["level","fast","slow","left","right","outPeak","outRms","rms","input","env","mid","side","l","r","peakL","peakR"];for(let p of s){let c=Number(i[p]);Number.isFinite(c)&&c>=0&&(t=Math.max(t,Math.min(1.5,c)))}let o=["peak","transient","clipped","clip","hit","trigger","gateEnv"];for(let p of o){let c=Number(i[p]);Number.isFinite(c)&&c>=0&&(n=Math.max(n,Math.min(1.5,c)))}n===0&&t>0&&(n=Math.min(1,t*.85)),e.meterLevel=Ie(t),e.meterPeak=Ie(n)}function kt(e,r){let a=e.state;if(e.lastSample>0&&r-e.lastSample<5)return a;let i=e.lastSample>0?$((r-e.lastSample)/1e3,.004,.05):.016;e.lastSample=r,wt(e),xt(e,r);let t=0,n=0,s=0,o=0,p=0,c=e.analyser;if(c)try{if(e.timeFloat){c.getFloatTimeDomainData(e.timeFloat);let h=e.timeFloat,k=0,v=0;for(let f=0;f<h.length;f++){let w=h[f];k+=w*w;let A=w<0?-w:w;A>v&&(v=A)}t=Math.sqrt(k/Math.max(1,h.length)),n=v;let E=Math.max(1,Math.floor(h.length/D));for(let f=0;f<D;f++)a.wave[f]=$(h[Math.min(h.length-1,f*E)]||0,-1,1)}else if(e.timeBytes){c.getByteTimeDomainData(e.timeBytes);let h=e.timeBytes,k=0,v=0;for(let f=0;f<h.length;f++){let w=(h[f]-128)/128;k+=w*w;let A=w<0?-w:w;A>v&&(v=A)}t=Math.sqrt(k/Math.max(1,h.length)),n=v;let E=Math.max(1,Math.floor(h.length/D));for(let f=0;f<D;f++)a.wave[f]=$(((h[Math.min(h.length-1,f*E)]||128)-128)/128,-1,1)}if(e.freq){c.getByteFrequencyData(e.freq);let h=e.freq.length,k=Math.max(2,Math.floor(h*.06)),v=Math.max(k+1,Math.floor(h*.28)),E=Math.max(v+1,Math.floor(h*.82)),f=(w,A)=>{let V=0,F=Math.min(h,A);for(let P=w;P<F;P++)V+=e.freq[P];return F>w?V/(F-w)/255:0};s=f(1,k),o=f(k,v),p=f(v,E);for(let w=0;w<H;w++){let A=w/H,V=(w+1)/H,F=Math.max(1,Math.floor(1+Math.pow(A,1.8)*(h-2))),P=Math.max(F+1,Math.floor(1+Math.pow(V,1.8)*(h-2))),L=0;for(let y=F;y<Math.min(h,P);y++)L=Math.max(L,e.freq[y]);a.spectrum[w]=Math.pow(L/255,.82)}}}catch{}let d=B(Math.max(t*2.8,e.meterLevel));n=B(Math.max(n*1.35,e.meterPeak,d*.82));let l=d>.014||n>.03;if(!c)for(let h=0;h<H;h++){let k=l?n*Math.pow(1-h/H,.8)*(.55+.45*Math.sin(r*.004+h*.7)):0;a.spectrum[h]+=(Math.max(0,k)-a.spectrum[h])*.25}let u=$(i*28,.05,.7),b=$(i*6.5,.02,.25);a.level+=(d-a.level)*(d>a.level?u:b),a.rms=t,a.peak=Math.max(n,a.peak*Math.exp(-i*5.2)),a.bass+=(B(s*1.25)-a.bass)*(s>a.bass?.45:.16),a.mid+=(B(o*1.2)-a.mid)*(o>a.mid?.45:.16),a.high+=(B(p*1.35)-a.high)*(p>a.high?.45:.16),a.active=l,a.time=r/1e3,e.slowLevel+=(d-e.slowLevel)*(d>e.slowLevel?.12:.045);let m=Math.max(0,n-e.prevPeak);e.prevPeak+=(n-e.prevPeak)*(n>e.prevPeak?.5:.06);let g=B(Math.max(m*2.2,(n-e.slowLevel*.55)*1.15));a.transient=g,g>.22&&r-e.lastKick>90&&(e.lastKick=r,e.kick=Math.max(e.kick,Math.min(1,g*1.15)),e.springVel+=g*6.5),e.kick*=Math.exp(-i*4.8);let M=l?a.level*.55+a.peak*.65:0;return e.springVel+=(M-e.spring)*170*i,e.springVel*=Math.exp(-11*i),e.spring+=e.springVel*i,e.spring<0?(e.spring=0,e.springVel=0):e.spring>1.8&&(e.spring=1.8),a.spring=e.spring,a.kick=B(Math.max(e.kick,e.spring*.55)),a}function vt(e){if(!e||typeof e!="object"&&typeof e!="function"){let a=Ce(e);return a.triedAnalyser=!0,a}let r=Fe.get(e);return r||(r=Ce(e),Fe.set(e,r)),r}function Be(e){let r=vt(e);return kt(r,ft())}var K=[],yt=new WeakMap,Ne=new WeakMap,he=new WeakMap,Y=0,se=0;function _t(e,r,a,i,t,n){K.push({node:e,el:r,stage:a,glowEl:i,arcEl:t,accent:n,deadFrames:0}),At()}function Et(e){let r=(e||J).trim(),a=/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(r);if(a){let t=a[1];return t.length===3?[parseInt(t[0]+t[0],16),parseInt(t[1]+t[1],16),parseInt(t[2]+t[2],16)]:[parseInt(t.slice(0,2),16),parseInt(t.slice(2,4),16),parseInt(t.slice(4,6),16)]}let i=/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i.exec(r);return i?[Number(i[1]),Number(i[2]),Number(i[3])]:[255,136,0]}function ge(e,r){let[a,i,t]=Et(e);return`rgba(${a},${i},${t},${B(r).toFixed(3)})`}function Mt(e,r){if(!e||Ne.has(e)||e.dataset.ppReactive==="1"||e.classList.contains("pp-wgk-reactive-trail"))return;let a=e.parentNode;if(!a)return;e.dataset.ppReactive="1";let i=document.createElement("div");i.className="pp-wgk-reactive-wrap",a.insertBefore(i,e),i.appendChild(e);let t=document.createElement("canvas");t.className="pp-wgk-reactive-trail",t.setAttribute("aria-hidden","true"),t.width=Math.max(1,e.width||480),t.height=Math.max(1,e.height||200),i.appendChild(t);let n={canvas:e,overlay:t,ctx:t.getContext("2d"),node:r.node,accent:r.accent,trails:[new Float32Array(D),new Float32Array(D),new Float32Array(D)],deadFrames:0};r.overlayList.push(n),Ne.set(e,n)}function St(e,r,a,i){let t=he.get(e);return t?t.node=r:(t={node:r,accent:a,lastScan:0,childCount:-1,overlayList:[],meterList:[]},he.set(e,t),e.classList.add("pp-wgk--reactive")),(i-t.lastScan>350||t.childCount!==e.childElementCount)&&(t.lastScan=i,t.childCount=e.childElementCount,e.querySelectorAll("canvas").forEach(n=>Mt(n,t)),t.meterList=Array.from(e.querySelectorAll(".pp-wgk-ledmeter"))),t.overlayList=t.overlayList.filter(n=>n.canvas.isConnected&&n.overlay.isConnected),t}function Pt(e,r,a){let i=e.canvas,t=e.overlay,n=e.ctx;if(!n||!t.isConnected)return;(t.width!==i.width||t.height!==i.height)&&(t.width=Math.max(1,i.width||480),t.height=Math.max(1,i.height||200));let s=t.width,o=t.height;n.clearRect(0,0,s,o);let p=a/1e3,c=r.level,d=r.peak,l=Math.min(1.4,r.spring),u=B(c*.62+l*.48+d*.18),b=J;e.trails.pop();let m=new Float32Array(D);for(let f=0;f<D;f++){let w=r.wave[f]||0,A=Math.sin(p*2.2+f*.36)*.14+Math.sin(p*3.7+f*.91)*.05;m[f]=w*(.35+d*.9+l*.35)+A*(r.active?.25:.55)}e.trails.unshift(m),e.trails.length>3&&(e.trails.length=3),n.save(),n.globalCompositeOperation="lighter";let g=o*.58,M=o*(.04+Math.min(.14,u*.1+d*.055));for(let f=e.trails.length-1;f>=0;f--){let w=e.trails[f],A=(.1+u*.32)*(1-f*.3);n.beginPath();for(let V=0;V<D;V++){let F=V/(D-1)*s,P=g+w[V]*M;V===0?n.moveTo(F,P):n.lineTo(F,P)}n.strokeStyle=ge(b,A),n.lineWidth=Math.max(.7,(.8+u*1.35)*(1-f*.2)*(s/480)),n.lineJoin="round",n.shadowColor=b,n.shadowBlur=4+d*8+l*5,n.stroke()}let h=H,k=Math.max(1,s*.0035),v=Math.max(1.2,(s-k*(h-1))/h-k),E=o*(.06+Math.min(.2,u*.15+l*.06));for(let f=0;f<h;f++){let w=r.spectrum[f]||0;!r.active&&w<.01&&(w=.05+.05*Math.max(0,Math.sin(p*2.4+f*.55)));let A=Math.pow(B(w),.85)*(.35+u*.75),V=Math.max(1,A*E),F=f*(v+k),P=n.createLinearGradient(0,o,0,o-V);P.addColorStop(0,ge(J,.08+u*.18)),P.addColorStop(.65,ge(ie,.2+u*.3)),P.addColorStop(1,`rgba(74,222,128,${(.16+u*.42).toFixed(3)})`),n.fillStyle=P,n.shadowColor=b,n.shadowBlur=2+d*5,n.fillRect(F,o-V,v,V)}n.restore()}function be(e){Y=0;let r=!1;for(let a=K.length-1;a>=0;a--){let i=K[a];if(!i.el.isConnected){i.deadFrames+=1,i.deadFrames>90&&K.splice(a,1);continue}i.deadFrames=0,r=!0;let t=i.el.closest(".pp-wgk");t&&St(t,i.node,i.accent,e);let n=Be(i.node),s=B(n.level*.52+n.peak*.42+n.kick*.55),o=$(n.spring,0,1.4);i.stage.style.setProperty("--wgk-pulse",s.toFixed(3)),i.stage.style.setProperty("--wgk-spring",o.toFixed(3)),i.stage.classList.toggle("is-hot",s>.3||n.kick>.25),i.glowEl&&(i.glowEl.style.opacity=$(.28+n.level*.32+o*.45,0,1).toFixed(3),i.glowEl.style.strokeWidth=(4.4+Math.min(3.6,o*2.6)).toFixed(2)),i.arcEl&&(i.arcEl.style.filter=o>.15?`drop-shadow(0 0 ${(2+o*6).toFixed(1)}px ${i.accent})`:"")}K.forEach(a=>{if(!a.el.isConnected)return;let i=a.el.closest(".pp-wgk");if(!i)return;let t=he.get(i);if(!t)return;let n=Be(t.node);i.style.setProperty("--wgk-level",n.level.toFixed(3)),i.style.setProperty("--wgk-peak",n.peak.toFixed(3)),i.classList.toggle("pp-wgk--live",n.active);for(let s of t.overlayList)s.overlay.isConnected&&s.canvas.offsetParent!==null&&(r=!0,Pt(s,n,e));for(let s of t.meterList){if(!s.isConnected)continue;let o=yt.get(s);if(!o)continue;let p=Number(s.dataset.ppSet||"0");e-p>160&&o.set(n.level,Math.max(n.peak,n.kick)),s.style.setProperty("--wgk-pulse",B(n.level*.5+n.kick*.7).toFixed(3))}}),r?(se=0,Y=requestAnimationFrame(be)):(se+=1,se<40&&(Y=requestAnimationFrame(be)))}function At(){typeof requestAnimationFrame=="function"&&(Y||(se=0,Y=requestAnimationFrame(be)))}var He={identifier:"com.riffbox.wam.echo",name:"PocketProd Echo",vendor:"PocketProd.",description:"Warm feedback echo with filtered repeats and dry/wet mix.",version:"1.0.0",apiVersion:"2.0.0",thumbnail:"",keywords:["effect","delay","echo"],isInstrument:!1,website:"",hasAudioInput:!0,hasAudioOutput:!0,hasAutomationInput:!0,hasAutomationOutput:!1,hasMidiInput:!1,hasMidiOutput:!1,hasOscInput:!1,hasOscOutput:!1,hasSysexInput:!1,hasSysexOutput:!1,hasMpeInput:!1,hasMpeOutput:!1},Vt=e=>{let r=globalThis,a=r.webAudioModules.getModuleScope(e),{WamProcessor:i,WamParameterInfo:t}=a;class n extends i{constructor(o){super(o),this._buffers=[],this._length=0,this._writeIndex=0,this._lpState=[0,0]}_generateWamParameterInfo(){return{time:new t("time",{type:"float",label:"Time",defaultValue:.28,minValue:.02,maxValue:.9,units:"s"}),feedback:new t("feedback",{type:"float",label:"Feedback",defaultValue:.38,minValue:0,maxValue:.9,units:""}),tone:new t("tone",{type:"float",label:"Tone",defaultValue:.55,minValue:0,maxValue:1,units:""}),mix:new t("mix",{type:"float",label:"Mix",defaultValue:.32,minValue:0,maxValue:1,units:""})}}_initialize(){super._initialize();let o=r.sampleRate;this._length=Math.ceil(o*1)+8,this._buffers=[new Float32Array(this._length),new Float32Array(this._length)],this._writeIndex=0,this._lpState=[0,0]}_process(o,p,c,d){let l=c[0],u=d[0];if(!u||u.length===0||this._buffers.length<2)return;let b=r.sampleRate,m=this._parameterInterpolators.time.values,g=this._parameterInterpolators.feedback.values,M=this._parameterInterpolators.tone.values,h=this._parameterInterpolators.mix.values,k=!!(l&&l.length>0),v=this._buffers,E=this._length,f=Math.min(2,u.length),w=this._writeIndex,A=this._lpState[0],V=this._lpState[1];for(let F=o;F<p;F++){let P=Math.min(E-2,Math.max(1,m[F]*b)),L=((w-P)%E+E)%E,y=Math.floor(L),I=L-y,R=(y+1)%E,X=g[F],pe=400*Math.pow(30,M[F]),G=1-Math.exp(-2*Math.PI*pe/b),Z=h[F];for(let W=0;W<f;W++){let U=k?l[Math.min(W,l.length-1)][F]:0,j=v[W],ve=j[y]*(1-I)+j[R]*I,x=W===0?A:V;x+=G*(ve-x),W===0?A=x:V=x,j[w]=U+x*X,u[W][F]=U*(1-Z)+x*Z}w=(w+1)%E}this._writeIndex=w,this._lpState=[A,V]}}if(!a.RiffboxEchoProcessor){a.RiffboxEchoProcessor=n;try{r.registerProcessor(e,n)}catch(s){console.warn(s)}}return n},le=class extends Me{static async addModules(r,a){await super.addModules(r,a),await z(r.audioWorklet,Vt,a)}constructor(r){super(r,{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[2],channelCount:2,channelCountMode:"explicit",channelInterpretation:"speakers",processorOptions:{}})}async setParameterValues(r){await super.setParameterValues(r);for(let a of Object.keys(r))this._onEvent({type:"wam-automation",data:r[a]})}async setState(r){if(await super.setState(r),r&&r.parameterValues)for(let a of Object.keys(r.parameterValues))this._onEvent({type:"wam-automation",data:r.parameterValues[a]})}},ke=class extends ye{constructor(r,a){super(r,a),Object.assign(this._descriptor,He)}async createAudioNode(){await le.addModules(this.audioContext,this.moduleId);let r=new le(this);return await r._initialize(),r}async createGui(){let r=this.audioNode,a={},i={};try{let[p,c]=await Promise.all([r.getParameterInfo(),r.getParameterValues(!1)]);a=p||{},i=c||{}}catch(p){console.warn("Echo GUI could not read parameters",p)}let t=new Map;for(let p of Object.values(a)){if(!p||typeof p!="object")continue;let c=typeof p.id=="string"&&p.id?p.id:"";c&&t.set(c,{...p,id:c})}let n=p=>{let c=i[p]?.value;return Number.isFinite(c)?c:t.get(p)?.defaultValue??0},s=$e({title:"Echo",subtitle:"TAPE FEEDBACK",tagline:"Tempo-friendly repeats. Raise Mix to hear the echo.",accent:"#5ce1b9",variant:"obsidian",presetId:He.identifier,presets:[{name:"Slapback",values:{time:.09,feedback:.12,tone:.72,mix:.28}},{name:"Quarter Echo",values:{time:.28,feedback:.4,tone:.55,mix:.32}},{name:"Dub Repeat",values:{time:.45,feedback:.72,tone:.4,mix:.4}},{name:"Long Tail",values:{time:.8,feedback:.82,tone:.34,mix:.35}},{name:"Tape Delay",values:{time:.375,feedback:.45,tone:.42,mix:.3}},{name:"Dotted Echo",values:{time:.42,feedback:.5,tone:.6,mix:.33}},{name:"Vox Throw",values:{time:.15,feedback:.25,tone:.6,mix:.22}},{name:"Ambient Wash",values:{time:.6,feedback:.85,tone:.3,mix:.45}},{name:"Lo-Fi Echo",values:{time:.33,feedback:.55,tone:.22,mix:.34}}]}),o=Oe(2,{gap:"8px",narrowCols:1});for(let p of["time","feedback","tone","mix"]){let c=t.get(p);if(!c)continue;let d=Ue(r,c,n(p),{accent:"#5ce1b9",size:64,cap:"obsidian"});o.appendChild(d.el)}return s.body.appendChild(o),s.root}destroyGui(r){r&&typeof r.disconnectGui=="function"&&r.disconnectGui(),r&&typeof r.remove=="function"&&r.remove()}};export{ke as default};

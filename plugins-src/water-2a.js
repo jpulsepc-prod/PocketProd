@@ -399,6 +399,17 @@ export default class PocketProdWater2APlugin extends WebAudioModule {
       variant: 'aluminum',
       accent: ACCENT,
       brand: 'PocketProd · Professional Audio',
+      presetId: DESCRIPTOR.identifier,
+      presets: [
+        { name: 'Smooth Lead Vocal', values: { peakReduction: 4.5, gain: 9, mode: 0, hfEmphasis: 4.5, meterMode: 0 } },
+        { name: '808 Glue', values: { peakReduction: 2.5, gain: 4, mode: 0, hfEmphasis: 1.5, meterMode: 0 } },
+        { name: 'All-Buttons Room Crush', values: { peakReduction: 9.5, gain: 14, mode: 1, hfEmphasis: 3, meterMode: 0 } },
+        { name: 'Program Glue', values: { peakReduction: 2.5, gain: 4.5, mode: 0, hfEmphasis: 2, meterMode: 0 } },
+        { name: 'Drum Buss', values: { peakReduction: 6, gain: 7, mode: 0, hfEmphasis: 3.5, meterMode: 0 } },
+        { name: 'Airy Vocal', values: { peakReduction: 3.5, gain: 9, mode: 0, hfEmphasis: 6.5, meterMode: 0 } },
+        { name: 'Bass Leveling', values: { peakReduction: 5, gain: 6.5, mode: 0, hfEmphasis: 0.5, meterMode: 0 } },
+        { name: 'Limit Peaks', values: { peakReduction: 7.5, gain: 10, mode: 1, hfEmphasis: 2, meterMode: 0 } },
+      ],
     });
     const root = face.root;
     root.classList.add('pp-water-root');
@@ -454,6 +465,9 @@ export default class PocketProdWater2APlugin extends WebAudioModule {
     const switchStack = document.createElement('div');
     switchStack.className = 'pp-water-switch-stack';
     const modeSwitch = createSwitch('Mode', ['Compress', 'Limit'], localMode, {
+      node,
+      paramId: 'mode',
+      defaultIndex: 0,
       accent: ACCENT,
       ariaLabel: 'Compress or Limit mode',
       onChange: (index) => {
@@ -462,6 +476,9 @@ export default class PocketProdWater2APlugin extends WebAudioModule {
       },
     });
     const meterSwitch = createSwitch('VU Meter', ['GR', '+4 dB'], localMeterMode, {
+      node,
+      paramId: 'meterMode',
+      defaultIndex: 0,
       accent: ACCENT,
       ariaLabel: 'Show GR or +4 dB output level on the VU meter',
       onChange: (index) => {

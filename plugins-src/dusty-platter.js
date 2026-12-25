@@ -438,6 +438,17 @@ export default class PocketProdDustyPlatterPlugin extends WebAudioModule {
       accent: ACCENT,
       variant: 'console',
       screws: true,
+      presetId: DESCRIPTOR.identifier,
+      presets: [
+        { name: 'Light Dust', values: { decade: 6, mechanical: 0.15, wear: 0.1, dust: 0.2, warp: 0.08 } },
+        { name: 'Worn 45', values: { decade: 3, mechanical: 0.45, wear: 0.55, dust: 0.5, warp: 0.3 } },
+        { name: 'Crackle Tape', values: { decade: 5, mechanical: 0.3, wear: 0.4, dust: 0.8, warp: 0.15 } },
+        { name: 'Warped Groove', values: { decade: 4, mechanical: 0.25, wear: 0.35, dust: 0.45, warp: 0.75 } },
+        { name: 'Heavy Static', values: { decade: 2, mechanical: 0.7, wear: 0.8, dust: 0.9, warp: 0.5 } },
+        { name: 'Dusty Vinyl 1970', values: { decade: 4, mechanical: 0.5, wear: 0.7, dust: 0.75, warp: 0.35 } },
+        { name: 'Old LP', values: { decade: 1, mechanical: 0.4, wear: 0.65, dust: 0.6, warp: 0.4 } },
+        { name: 'Radio Static', values: { decade: 2, mechanical: 0.85, wear: 0.6, dust: 0.95, warp: 0.2 } },
+      ],
     });
     const root = plate.root;
     const body = plate.body;
@@ -519,6 +530,22 @@ export default class PocketProdDustyPlatterPlugin extends WebAudioModule {
       canvas.setAttribute('aria-valuetext', DECADE_LABELS[curDecade]);
     };
     updateReadout();
+
+    // Detached helper knob registers the decade dial with the preset bar; it never shows in the GUI.
+    if (infos.get('decade')) {
+      createKnob(node, infos.get('decade'), curDecade, {
+        accent: ACCENT,
+        label: 'Decade EQ',
+        showLabel: false,
+        showValue: false,
+        onInput: (value) => {
+          const next = Math.max(0, Math.min(7, Math.round(value)));
+          curDecade = next;
+          send('decade', next);
+          updateReadout();
+        },
+      });
+    }
 
     const canvasPoint = (event) => {
       const rect = canvas.getBoundingClientRect();

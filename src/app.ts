@@ -1,5 +1,15 @@
-import { AudioEngine } from './audio/engine';
+import { AudioEngine, decodeAudioDataCompat } from './audio/engine';
 import { renderProjectToWav } from './audio/render';
+import {
+  automationCurveLabel,
+  nextAutomationCurve,
+  parseAutomationTarget,
+  pruneAutomationPoints,
+  sortAutomationPoints,
+  upsertAutomationPoint,
+} from './audio/automation';
+import { activeInsertTargets, trackAutomationValuesAt } from './audio/sequencer';
+import { AUTO_PAD_Y, drawAutomationLane, hitTestAutomationLane } from './ui/automation';
 import { describeWamError, loadLocalPluginCatalog, parsePluginUrl, pluginNameFromUrl, type WamRuntime } from './audio/wam';
 import { CUSTOM_WAMS } from './audio/customWamsRegistry';
 import {
@@ -38,7 +48,7 @@ import {
   type VirtualLibraryData,
   type VirtualSampleRecord,
 } from './audio/soundLibrary';
-import { DRUM_KITS, SYNTH_PRESETS } from './presets';
+import { DRUM_KITS } from './presets';
 import {
   DEFAULT_APP_SETTINGS,
   clearCachedAudioData,
@@ -98,6 +108,7 @@ import {
   padsToggleMarkup,
   pianoBodyMarkup,
   pianoToolsMarkup,
+  rackDialsMarkup,
   slugify,
   type ArrangementTool,
   type ChordMode,
@@ -138,6 +149,8 @@ import {
   STEPS_PER_BAR,
   TRACK_STYLES,
   uid,
+  type AutomationLane,
+  type AutomationPoint,
   type Clip,
   type DrumVoice,
   type InsertSlot,
@@ -156,14 +169,21 @@ type EditorMode = 'draw' | 'erase';
 type ToastKind = 'info' | 'success' | 'error';
 type ScreenName = 'setup' | 'home' | 'studio' | 'settings';
 type StudioPage = 'arrangement' | 'editor' | 'mixer' | 'browser' | 'project';
+type FlTab = 'playlist' | 'rack' | 'piano' | 'mixer' | 'browser' | 'projects';
 
 const VIEW_LABELS: Record<StudioPage, string> = {
-  arrangement: 'Arrangement',
+  arrangement: 'Playlist',
   editor: 'Editor',
-  mixer: 'Mixer & FX',
-  browser: 'Sound Browser',
-  project: 'Project & Export',
+  mixer: 'Mixer',
+  browser: 'Browser',
+  project: 'Projects',
 };
+
+/** FL Studio-style transport and window preferences, kept on this device. */
+const FL_PREFS_KEY = 'pocketprod-fl-prefs';
+
+/** Landscape screens this short use the per-strip Inserts drawer instead of an inline rack. */
+const SHORT_LANDSCAPE_QUERY = '(orientation: landscape) and (max-height: 560px)';
 
 interface SaveResult {
   destination: 'folder' | 'download';
@@ -193,6 +213,20 @@ interface RecordingSession {
   startBeat: number;
   startedAt: number;
   ctx: AudioContext;
+  mimeType: string;
+}
+
+interface AutomationWriteSession {
+  trackId: string;
+  laneId: string;
+  target: string;
+  label: string;
+  lastBeat: number;
+  lastValue: number;
+  lastAt: number;
+  writtenIds: Set<string>;
+  snapshot: string;
+  snapshotPushed: boolean;
 }
 
 export class App {
@@ -215,6 +249,15 @@ export class App {
   };
   private arrTool: ArrangementTool = 'move';
   private arrZoom = 1;
+  private autoOpenTracks = new Set<string>();
+  private lastAutoTap: { laneId: string; pointId: string; at: number } | null = null;
+  private autoWrite = false;
+  private automationUndoStack: string[] = [];
+  private automationRedoStack: string[] = [];
+  private automationWrite: AutomationWriteSession | null = null;
+  private faderDragTrackId: string | null = null;
+  private panDragTrackId: string | null = null;
+  private autoRedrawRaf: number | null = null;
   private arrPinch: { dist: number; zoom: number } | null = null;
   private arrPointers = new Map<number, { x: number; y: number }>();
   private trackMenuId: string | null = null;
@@ -235,6 +278,9 @@ export class App {
   private bootDraft: Project | null = null;
   private projectMeta: ProjectMeta = { albumId: null, coverId: null };
   private loop = true;
+  private patternMode: 'pat' | 'song' = 'song';
+  private metronomeOn = false;
+  private rackDialDrag: { trackId: string; kind: 'volume' | 'pan'; pointerId: number; startX: number; startY: number; startValue: number; moved: boolean } | null = null;
   private armedTrackId: string | null = 'mic';
   private chMeterState = new Map<string, number>();
 
@@ -346,6 +392,8 @@ export class App {
   private layoutKey = '';
   private resizeObserver: ResizeObserver | null = null;
   private layoutMedia: MediaQueryList | null = null;
+  /** Explicit open/closed choice for each track's insert drawer in landscape; unset follows the default. */
+  private insertsOpenChoice = new Map<string, boolean>();
   // Render memoization: skip rebuilding heavy markup when its inputs did not change.
   private arrSig = '';
   private mixerSig = '';
@@ -462,6 +510,7 @@ export class App {
     this.resetSelection(initial);
     this.engine = new AudioEngine(initial);
     this.settings = loadAppSettings();
+    this.loadFlPrefs();
     this.libraryConfig = loadSoundLibraryConfig();
     this.engine.setLatencyMode(this.settings.latencyMode);
     this.engine.setMetronomeVolume(this.settings.metronomeVolume);
@@ -474,6 +523,7 @@ export class App {
     this.bindEvents();
     this.initLayoutEngine();
     this.renderAll();
+    this.updateAutomationHistoryButtons();
     this.setSaveState('Autosave ready', 'ok');
     this.requestFrame();
     window.addEventListener('pagehide', () => {
@@ -604,38 +654,58 @@ export class App {
 
       <section class="screen studio-screen" id="studioScreen" hidden>
         <div class="studio-shell">
-          <header class="studio-bar">
-            <button type="button" class="bar-btn bar-btn--home bar-brand" id="homeBtn" title="Back to Home (H)" aria-label="Back to Home">
+          <header class="studio-bar fl-topbar">
+            <button type="button" class="bar-btn bar-btn--home bar-brand" id="homeBtn" title="Home / Projects (H)" aria-label="Back to Home">
               <b class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></b>
               <span class="brand-word">PocketProd<span class="brand-dot">.</span></span>
             </button>
-            <div class="view-menu-wrap">
-              <button type="button" class="view-btn" id="viewMenuBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="viewMenu">${icon('layers', 17)}<span id="viewMenuLabel">Arrangement</span>${icon('chevronDown', 15)}</button>
-              <div class="view-menu" id="viewMenu" role="menu" aria-label="Studio views" hidden>
-                <button type="button" class="view-item is-active" role="menuitem" data-view="arrangement">${icon('grid', 19)}<span class="view-item-text"><strong>Arrangement</strong><small>Timeline, clips and track headers</small></span></button>
-                <button type="button" class="view-item" role="menuitem" data-view="editor">${icon('piano', 19)}<span class="view-item-text"><strong>Editor</strong><small>Step sequencer, piano roll, waveform</small></span></button>
-                <button type="button" class="view-item" role="menuitem" data-view="mixer">${icon('sliders', 19)}<span class="view-item-text"><strong>Mixer &amp; FX</strong><small>Faders, pan, meters and plugins</small></span></button>
-                <button type="button" class="view-item" role="menuitem" data-view="browser">${icon('music', 19)}<span class="view-item-text"><strong>Sound Browser</strong><small>Stock sounds, My Library, plugins</small></span></button>
-                <button type="button" class="view-item" role="menuitem" data-view="project">${icon('settings', 19)}<span class="view-item-text"><strong>Project &amp; Export</strong><small>Cover, album, shortcuts, WAV and JSON</small></span></button>
-                <button type="button" class="view-item view-item--settings" role="menuitem" data-view="settings">${icon('sliders', 19)}<span class="view-item-text"><strong>Settings</strong><small>Folders, audio, recording and screen</small></span></button>
-              </div>
+            <div class="fl-mode" role="group" aria-label="Play mode">
+              <button type="button" class="fl-mode-btn" id="patModeBtn" data-mode="pat" aria-pressed="false" title="Pattern mode: loop the selected clip or the current bar">PAT</button>
+              <button type="button" class="fl-mode-btn is-on" id="songModeBtn" data-mode="song" aria-pressed="true" title="Song mode: play the whole playlist">SONG</button>
             </div>
-            <div class="bar-title">
-              <input id="projectName" class="project-name" type="text" maxlength="28" value="" aria-label="Project name" spellcheck="false" autocomplete="off" />
-            </div>
-            <div class="bar-bpm" role="group" aria-label="Tempo">
-              <button type="button" class="step-btn" id="bpmDec" aria-label="Decrease tempo">−</button>
-              <div class="bpm-read"><span class="field-label">BPM</span><output id="bpmValue" for="bpmSlider">112</output></div>
-              <button type="button" class="step-btn" id="bpmInc" aria-label="Increase tempo">+</button>
-            </div>
-            <div class="arr-pos" id="arrPos" title="Bar . Beat"><span class="pos-dot"></span><span id="posReadout">01.1</span></div>
             <div class="bar-transport" role="group" aria-label="Transport controls">
               <button type="button" class="tbtn tbtn--play" id="playBtn" title="Play or pause (Space)"></button>
               <button type="button" class="tbtn tbtn--stop" id="stopBtn" title="Stop and return to bar 1" aria-label="Stop">${icon('stop', 15)}<span>Stop</span></button>
               <button type="button" class="tbtn tbtn--rec" id="recBtn" title="Record microphone (R)"></button>
               <button type="button" class="tbtn tbtn--loop is-on" id="loopBtn" title="Loop playback" aria-pressed="true" aria-label="Loop">${icon('loop', 16)}<span>Loop</span></button>
+              <button type="button" class="tbtn tbtn--metro" id="metroBtn" title="Metronome: click on every beat" aria-pressed="false" aria-label="Metronome">${icon('metro', 15)}<span class="tbtn-metro-label">Metro</span></button>
+              <button type="button" class="tbtn tbtn--write" id="autoWriteBtn" title="Auto Write: record fader, pan and plugin knob moves into automation lanes (W)" aria-pressed="false" aria-label="Auto Write automation"><span class="tbtn-w">W</span><span>Write</span></button>
+            </div>
+            <div class="fl-lcd" role="group" aria-label="Tempo and position display">
+              <div class="lcd-row lcd-bpm">
+                <span class="lcd-tag">BPM</span>
+                <button type="button" class="lcd-step" id="bpmDec" aria-label="Decrease tempo">−</button>
+                <output id="bpmValue" for="bpmSlider">112</output>
+                <button type="button" class="lcd-step" id="bpmInc" aria-label="Increase tempo">+</button>
+              </div>
+              <div class="lcd-row lcd-time">
+                <span class="pos-dot" aria-hidden="true"></span>
+                <span class="arr-pos" id="arrPos" title="Bar : Beat : Tick"><span id="posReadout">001:01:000</span></span>
+              </div>
+            </div>
+            <div class="bar-title">
+              <input id="projectName" class="project-name" type="text" maxlength="28" value="" aria-label="Project name" spellcheck="false" autocomplete="off" />
+            </div>
+            <div class="view-menu-wrap">
+              <button type="button" class="view-btn" id="viewMenuBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="viewMenu" title="Windows and Settings">${icon('layers', 17)}<span id="viewMenuLabel">Playlist</span>${icon('chevronDown', 15)}</button>
+              <div class="view-menu" id="viewMenu" role="menu" aria-label="Studio views" hidden>
+                <button type="button" class="view-item is-active" role="menuitem" data-view="arrangement">${icon('grid', 19)}<span class="view-item-text"><strong>Playlist</strong><small>Timeline, clips and track headers</small></span></button>
+                <button type="button" class="view-item" role="menuitem" data-view="editor">${icon('piano', 19)}<span class="view-item-text"><strong>Channel Rack / Piano Roll</strong><small>Step sequencer, pads and piano roll</small></span></button>
+                <button type="button" class="view-item" role="menuitem" data-view="mixer">${icon('fader', 19)}<span class="view-item-text"><strong>Mixer</strong><small>Faders, pan, meters and insert FX</small></span></button>
+                <button type="button" class="view-item" role="menuitem" data-view="browser">${icon('disc', 19)}<span class="view-item-text"><strong>Browser</strong><small>Stock sounds, My Library, plugins</small></span></button>
+                <button type="button" class="view-item" role="menuitem" data-view="project">${icon('home', 19)}<span class="view-item-text"><strong>Projects</strong><small>Cover, album, shortcuts, WAV and JSON</small></span></button>
+                <button type="button" class="view-item view-item--settings" role="menuitem" data-view="settings">${icon('settings', 19)}<span class="view-item-text"><strong>Settings</strong><small>Folders, audio, recording and screen</small></span></button>
+              </div>
             </div>
           </header>
+          <nav class="fl-tabs" id="flTabs" role="tablist" aria-label="Studio windows">
+            <button type="button" class="fl-tab is-active" role="tab" data-fl-tab="playlist" aria-selected="true" title="Playlist (Arrangement)">${icon('grid', 15)}<span>Playlist</span></button>
+            <button type="button" class="fl-tab" role="tab" data-fl-tab="rack" aria-selected="false" title="Channel Rack: step sequencer and 16 pads">${icon('sliders', 15)}<span>Channel Rack</span></button>
+            <button type="button" class="fl-tab" role="tab" data-fl-tab="piano" aria-selected="false" title="Piano Roll">${icon('piano', 15)}<span>Piano Roll</span></button>
+            <button type="button" class="fl-tab" role="tab" data-fl-tab="mixer" aria-selected="false" title="Mixer and insert FX rack">${icon('fader', 15)}<span>Mixer</span></button>
+            <button type="button" class="fl-tab" role="tab" data-fl-tab="browser" aria-selected="false" title="Browser: sounds and plugins">${icon('disc', 15)}<span>Browser</span></button>
+            <button type="button" class="fl-tab" role="tab" data-fl-tab="projects" aria-selected="false" title="Home and project settings">${icon('home', 15)}<span>Projects</span></button>
+          </nav>
 
           <main class="studio-pages" id="studioPages">
             <section class="page page--arrangement is-active" data-page="arrangement" aria-label="Arrangement">
@@ -652,6 +722,10 @@ export class App {
                     </div>
                   </div>
                   ${arrangementToolsMarkup('move')}
+                  <div class="arr-history" role="group" aria-label="Automation history">
+                    <button type="button" class="chip-btn" id="autoUndoBtn" disabled title="Undo automation edit (Ctrl+Z)">Undo</button>
+                    <button type="button" class="chip-btn" id="autoRedoBtn" disabled title="Redo automation edit (Ctrl+Shift+Z)">Redo</button>
+                  </div>
                   <button type="button" class="chip-btn" id="addClipBtn">${icon('plus', 14)}<span>Clip</span></button>
                   <button type="button" class="chip-btn" id="dupClipBtn">${icon('copy', 14)}<span>Duplicate</span></button>
                   <button type="button" class="chip-btn chip-btn--danger" id="delClipBtn">${icon('trash', 14)}<span>Delete</span></button>
@@ -736,7 +810,6 @@ export class App {
                     <button type="button" class="sb-root-tab is-active" role="tab" aria-selected="true" data-sb-root="stock">${icon('disc', 15)}<span>Stock Sounds</span></button>
                     <button type="button" class="sb-root-tab" role="tab" aria-selected="false" data-sb-root="library">${icon('folder', 15)}<span>My Library</span></button>
                     <button type="button" class="sb-root-tab" role="tab" aria-selected="false" data-sb-root="kits">${icon('grid', 15)}<span>Drum Kits</span></button>
-                    <button type="button" class="sb-root-tab" role="tab" aria-selected="false" data-sb-root="presets">${icon('sliders', 15)}<span>Synth Presets</span></button>
                   </div>
                   <div class="sb-target-bar" id="sbTargetBar"></div>
                 </div>
@@ -890,6 +963,18 @@ export class App {
     this.el('stopBtn').addEventListener('click', () => this.stopAll());
     this.el('recBtn').addEventListener('click', () => void this.toggleRecord());
     this.el('loopBtn').addEventListener('click', () => this.toggleLoop());
+    this.el('autoWriteBtn').addEventListener('click', () => this.toggleAutoWrite());
+    this.el('patModeBtn').addEventListener('click', () => this.setPatternMode('pat'));
+    this.el('songModeBtn').addEventListener('click', () => this.setPatternMode('song'));
+    this.el('metroBtn').addEventListener('click', () => this.toggleMetronome());
+    this.el('flTabs').addEventListener('click', (event) => {
+      const btn = (event.target as Element).closest<HTMLElement>('[data-fl-tab]');
+      if (btn?.dataset.flTab) this.openFlTab(btn.dataset.flTab as FlTab);
+    });
+    this.el('autoUndoBtn').addEventListener('click', () => this.undoAutomation());
+    this.el('autoRedoBtn').addEventListener('click', () => this.redoAutomation());
+    window.addEventListener('pointerup', () => this.finishAutomationWrite());
+    window.addEventListener('pointercancel', () => this.finishAutomationWrite());
     this.el('bpmDec').addEventListener('click', () => this.setBpm(this.project.bpm - 1));
     this.el('bpmInc').addEventListener('click', () => this.setBpm(this.project.bpm + 1));
     this.el('addClipBtn').addEventListener('click', () => this.addClip());
@@ -914,6 +999,9 @@ export class App {
     });
     this.arrScrollEl.addEventListener('scroll', () => {
       if (this.arrLabelsEl.scrollTop !== this.arrScrollEl.scrollTop) this.arrLabelsEl.scrollTop = this.arrScrollEl.scrollTop;
+    });
+    this.arrLabelsEl.addEventListener('scroll', () => {
+      if (this.arrScrollEl.scrollTop !== this.arrLabelsEl.scrollTop) this.arrScrollEl.scrollTop = this.arrLabelsEl.scrollTop;
     });
     this.arrScrollEl.addEventListener(
       'wheel',
@@ -1028,18 +1116,35 @@ export class App {
 
     this.arrLabelsEl.addEventListener('click', (event) => {
       const target = event.target as Element;
+      const autoBtn = target.closest<HTMLElement>('[data-auto-action]');
+      if (autoBtn) {
+        const action = autoBtn.dataset.autoAction;
+        const autoTrack = autoBtn.dataset.autoTrack ?? '';
+        const laneId = autoBtn.dataset.autoLane ?? '';
+        if (action === 'add-lane') this.addAutomationLane(autoTrack);
+        else if (action === 'bypass') this.toggleAutomationBypass(autoTrack, laneId);
+        else if (action === 'clear') this.clearAutomationLane(autoTrack, laneId);
+        else if (action === 'remove-lane') this.removeAutomationLane(autoTrack, laneId);
+        return;
+      }
       const actionBtn = target.closest<HTMLElement>('[data-tr-action]');
       if (actionBtn) {
         const trackId = actionBtn.dataset.track ?? '';
         const action = actionBtn.dataset.trAction;
         if (action === 'mute') this.toggleTrackFlag(trackId, 'muted');
         else if (action === 'solo') this.toggleTrackFlag(trackId, 'soloed');
+        else if (action === 'auto') this.toggleAutomationLanes(trackId);
         else if (action === 'arm') this.toggleArm(trackId);
         else if (action === 'menu') this.openTrackMenu(trackId, actionBtn);
         return;
       }
       const button = target.closest<HTMLElement>('[data-track-id]');
       if (button?.dataset.trackId) this.selectTrack(button.dataset.trackId);
+    });
+    this.arrLabelsEl.addEventListener('change', (event) => {
+      const select = event.target;
+      if (!(select instanceof HTMLSelectElement) || !select.classList.contains('auto-target')) return;
+      this.setAutomationTarget(select.dataset.autoTrack ?? '', select.dataset.autoLane ?? '', select.value);
     });
     this.arrLabelsEl.addEventListener('contextmenu', (event) => {
       const button = (event.target as Element).closest<HTMLElement>('.track-head');
@@ -1074,6 +1179,8 @@ export class App {
     });
     this.editorToolsEl.addEventListener('click', (event) => this.onEditorToolClick(event));
     this.editorToolsEl.addEventListener('change', (event) => this.onEditorToolChange(event));
+    this.editorToolsEl.addEventListener('pointerdown', (event) => this.onRackDialPointerDown(event));
+    this.editorToolsEl.addEventListener('keydown', (event) => this.onRackDialKeyDown(event));
     this.editorBodyEl.addEventListener('click', (event) => this.onEditorClick(event));
     this.editorBodyEl.addEventListener('pointerdown', (event) => this.onEditorPointerDown(event));
     this.editorBodyEl.addEventListener('input', (event) => this.onEditorInput(event));
@@ -1082,7 +1189,9 @@ export class App {
     this.channelsEl.addEventListener('click', (event) => this.onChannelClick(event));
     this.channelsEl.addEventListener('input', (event) => this.onChannelInput(event));
     this.channelsEl.addEventListener('pointerdown', (event) => this.onFaderPointerDown(event));
+    this.channelsEl.addEventListener('pointerdown', (event) => this.onPanPointerDown(event));
     this.channelsEl.addEventListener('keydown', (event) => this.onFaderKeyDown(event));
+    this.channelsEl.addEventListener('wheel', (event) => this.onChannelsWheel(event), { passive: false });
 
     this.browserPanelEl.addEventListener('click', (event) => this.onBrowserClick(event));
     this.browserPanelEl.addEventListener('change', (event) => this.onBrowserChange(event));
@@ -1127,8 +1236,14 @@ export class App {
 
     this.fxWinEl.addEventListener('click', (event) => this.onFxClick(event));
     this.fxWinEl.addEventListener('input', (event) => this.onFxInput(event));
+    this.fxWinEl.addEventListener('pp-wgk-preset', () => void this.syncFxAfterPluginPreset());
+    this.fxWinEl.addEventListener('pp-wgk-input', (event) => this.onFxGuiParamInput(event));
+    this.synthGuiMountEl.addEventListener('pp-wgk-preset', () => void this.syncSynthAfterPluginPreset());
     this.fxWinEl.addEventListener('change', (event) => {
-      if (event.target instanceof HTMLInputElement && event.target.type === 'range') this.fxDraggingParam = null;
+      if (event.target instanceof HTMLInputElement && event.target.type === 'range') {
+        this.fxDraggingParam = null;
+        this.finishAutomationWrite();
+      }
     });
     this.fxWinEl.addEventListener('submit', (event) => this.onFxSubmit(event));
     this.fxBackdropEl.addEventListener('pointerdown', (event) => {
@@ -1169,6 +1284,8 @@ export class App {
   }
 
   private resetSelection(project: Project): void {
+    this.clearAutomationHistory();
+    this.finishAutomationWrite(true);
     const first = project.tracks[0];
     this.selectedTrackId = first?.id ?? '';
     this.selectedClipId = first?.clips[0]?.id ?? null;
@@ -1178,6 +1295,8 @@ export class App {
     this.padsState.selectedPad = 0;
     this.pianoScrollTop = 0;
     this.armedTrackId = project.tracks.find((track) => track.kind === 'mic')?.id ?? null;
+    this.autoOpenTracks = new Set(project.tracks.filter((track) => (track.automationLanes?.length ?? 0) > 0).map((track) => track.id));
+    this.lastAutoTap = null;
   }
 
   private selectedTrack(): Track {
@@ -1270,8 +1389,28 @@ export class App {
         track.clips.map((clip) => [clip.id, clip.start, clip.length, clip.audio?.duration ?? 0]),
         track.drumSteps,
         track.notes?.map((note) => [note.step, note.length]),
+        this.autoOpenTracks.has(track.id),
+        (track.automationLanes ?? []).map((lane) => [
+          lane.id,
+          lane.target,
+          lane.bypassed,
+          lane.points.map((point) => [point.id, point.beat, point.value, point.curve]),
+        ]),
+        this.trackInsertSpecsSig(track),
       ]),
     ]);
+  }
+
+  /** Signature of the insert plugin parameters shown in automation target selectors. */
+  private trackInsertSpecsSig(track: Track): string {
+    return (track.inserts ?? [])
+      .map((slot, index) => {
+        if (!slot) return '';
+        const live = this.engine.getInsert(track.id, index);
+        const specs = live && live.source === slot.source ? live.specs.map((spec) => `${spec.id}:${spec.label}`).join(',') : '';
+        return `${slot.source}|${slot.name}|${Object.keys(slot.params ?? {}).slice(0, 16).join(',')}|${specs}`;
+      })
+      .join('|');
   }
 
   private rulerBarsMarkup(bars: number): string {
@@ -1283,6 +1422,12 @@ export class App {
     const width = this.arrScrollEl?.clientWidth ?? 0;
     const base = Math.max(56, width > 0 ? width / 8 : 0);
     this.arrInnerEl.style.setProperty('--bar-px', `${(base * this.arrZoom).toFixed(2)}px`);
+  }
+
+  /** Keeps the track label column aligned with the lanes when a horizontal scrollbar is shown. */
+  private syncArrLabelHeight(): void {
+    const sb = Math.max(0, this.arrScrollEl.offsetHeight - this.arrScrollEl.clientHeight);
+    this.arrLabelsEl.style.paddingBottom = sb > 0.5 ? `${sb}px` : '';
   }
 
   private setArrZoom(value: number, anchorClientX?: number): void {
@@ -1297,6 +1442,8 @@ export class App {
     this.updateTimelineWidth();
     const newBarPx = Math.max(1, this.arrInnerEl.getBoundingClientRect().width / Math.max(1, this.project.bars));
     scroll.scrollLeft = Math.max(0, timeAtAnchor * newBarPx - anchor);
+    this.syncArrLabelHeight();
+    this.redrawAutoCanvases();
   }
 
   private fitArrangementZoom(): void {
@@ -1335,6 +1482,8 @@ export class App {
       clipEl.style.width = `${Math.max(0.5, Math.min(1 - Math.min(1, clip.start / next), widthBars / next) * 100)}%`;
     }
     this.updateTimelineWidth();
+    this.syncArrLabelHeight();
+    this.redrawAutoCanvases();
     this.lastPlayheadLeft = '';
     this.updatePlayheadUI(this.currentBeat, this.isTransportActive());
   }
@@ -1356,14 +1505,18 @@ export class App {
         const audible = isTrackAudible(project, track.id);
         const armed = this.armedTrackId === track.id;
         const name = escapeHtml(track.name);
+        const tid = escapeHtml(track.id);
+        const autoOpen = this.autoOpenTracks.has(track.id);
+        const autoLanes = track.automationLanes ?? [];
         labels.push(
           `<div class="track-head ${selected ? 'is-selected' : ''} ${audible ? '' : 'is-silenced'}" style="--track-color:${escapeHtml(track.color)}">
-            <button type="button" class="track-label" data-track-id="${escapeHtml(track.id)}" aria-pressed="${selected}" title="Edit ${name} track"><span class="track-dot"></span><span class="track-name">${name}</span></button>
+            <button type="button" class="track-label" data-track-id="${tid}" aria-pressed="${selected}" title="Edit ${name} track"><span class="track-dot"></span><span class="track-name">${name}</span></button>
             <div class="track-btns" role="group" aria-label="${name} track controls">
-              <button type="button" class="tr-btn tr-btn--mute ${track.muted ? 'is-on' : ''}" data-tr-action="mute" data-track="${escapeHtml(track.id)}" aria-pressed="${track.muted}" aria-label="Mute ${name}" title="Mute ${name} (M)">M</button>
-              <button type="button" class="tr-btn tr-btn--solo ${track.soloed ? 'is-on' : ''}" data-tr-action="solo" data-track="${escapeHtml(track.id)}" aria-pressed="${track.soloed}" aria-label="Solo ${name}" title="Solo ${name} (S)">S</button>
-              <button type="button" class="tr-btn tr-btn--arm ${armed ? 'is-on' : ''}" data-tr-action="arm" data-track="${escapeHtml(track.id)}" aria-pressed="${armed}" aria-label="Arm ${name} for recording" title="Arm for recording">A</button>
-              <button type="button" class="tr-btn tr-btn--menu" data-tr-action="menu" data-track="${escapeHtml(track.id)}" aria-label="${name} track options" title="Rename, color, reorder or delete">⋯</button>
+              <button type="button" class="tr-btn tr-btn--mute ${track.muted ? 'is-on' : ''}" data-tr-action="mute" data-track="${tid}" aria-pressed="${track.muted}" aria-label="Mute ${name}" title="Mute ${name} (M)">M</button>
+              <button type="button" class="tr-btn tr-btn--solo ${track.soloed ? 'is-on' : ''}" data-tr-action="solo" data-track="${tid}" aria-pressed="${track.soloed}" aria-label="Solo ${name}" title="Solo ${name} (S)">S</button>
+              <button type="button" class="tr-btn tr-btn--auto ${autoOpen ? 'is-on' : ''}" data-tr-action="auto" data-track="${tid}" aria-pressed="${autoOpen}" aria-expanded="${autoOpen}" aria-label="Automation for ${name}" title="Show or hide automation lanes">Auto</button>
+              <button type="button" class="tr-btn tr-btn--arm ${armed ? 'is-on' : ''}" data-tr-action="arm" data-track="${tid}" aria-pressed="${armed}" aria-label="Arm ${name} for recording" title="Arm for recording">A</button>
+              <button type="button" class="tr-btn tr-btn--menu" data-tr-action="menu" data-track="${tid}" aria-label="${name} track options" title="Rename, color, reorder or delete">⋯</button>
             </div>
           </div>`,
         );
@@ -1371,14 +1524,31 @@ export class App {
           .map((clip) => clipMarkup(project, track, clip, selected && clip.id === this.selectedClipId))
           .join('');
         lanes.push(
-          `<div class="lane ${selected ? 'is-selected' : ''} ${audible ? '' : 'is-silenced'}" data-lane="${escapeHtml(track.id)}" style="--track-color:${escapeHtml(track.color)}">${clips}</div>`,
+          `<div class="lane ${selected ? 'is-selected' : ''} ${audible ? '' : 'is-silenced'}" data-lane="${tid}" style="--track-color:${escapeHtml(track.color)}">${clips}</div>`,
         );
+        if (autoOpen) {
+          const groups = this.automationTargetGroups(track);
+          for (const lane of autoLanes) {
+            labels.push(this.automationHeadMarkup(track, lane, groups));
+            lanes.push(this.automationLaneMarkup(track, lane));
+          }
+          labels.push(
+            `<div class="auto-add-row" data-auto-track="${tid}"><button type="button" class="auto-add-btn" data-auto-action="add-lane" data-auto-track="${tid}" aria-label="Add an automation lane to ${name}" title="Add another automation lane under ${name}">+ Add Lane</button></div>`,
+          );
+          lanes.push(`<div class="auto-add-lane" data-auto-track="${tid}" aria-hidden="true"></div>`);
+        }
       });
       this.arrLabelsEl.innerHTML = labels.join('');
       this.rulerEl.innerHTML = `<div class="ruler-bars">${this.rulerBarsMarkup(project.bars)}</div>`;
       this.lanesEl.innerHTML = lanes.join('');
       this.lastEditorStep = -2;
+      this.redrawAutoCanvases();
     }
+    this.syncArrLabelHeight();
+    window.requestAnimationFrame(() => {
+      this.syncArrLabelHeight();
+      this.redrawAutoCanvases();
+    });
     this.arrLabelsEl.scrollTop = this.arrScrollEl.scrollTop;
     this.updateClipButtons();
     this.updatePlayheadUI(this.currentBeat, this.isTransportActive());
@@ -1397,6 +1567,638 @@ export class App {
     duplicate.title = mic ? 'Mic takes cannot be duplicated' : clip ? 'Duplicate the selected clip' : 'Select a clip first';
     remove.disabled = !clip;
     remove.title = clip ? 'Delete the selected clip' : 'Select a clip first';
+  }
+
+  /* ---------------------------------------------------------------- */
+  /* Arrangement automation lanes                                     */
+  /* ---------------------------------------------------------------- */
+
+  private trackById(trackId: string): Track | undefined {
+    return this.project.tracks.find((track) => track.id === trackId);
+  }
+
+  private findAutomationLane(trackId: string, laneId: string): { track: Track; lane: AutomationLane } | null {
+    const track = this.trackById(trackId);
+    const lane = track?.automationLanes?.find((item) => item.id === laneId);
+    return track && lane ? { track, lane } : null;
+  }
+
+  /** Target options grouped by track controls and each loaded insert slot. */
+  private automationTargetGroups(track: Track): { label: string; options: { value: string; label: string }[] }[] {
+    const groups: { label: string; options: { value: string; label: string }[] }[] = [
+      {
+        label: 'Track',
+        options: [
+          { value: 'volume', label: 'Track Volume' },
+          { value: 'pan', label: 'Track Pan' },
+        ],
+      },
+    ];
+    for (let index = 0; index < INSERT_SLOTS; index++) {
+      const slot = track.inserts?.[index] ?? null;
+      if (!slot) continue;
+      const live = this.engine.getInsert(track.id, index);
+      const liveOk = Boolean(live && live.source === slot.source && live.specs.length > 0);
+      const options: { value: string; label: string }[] = liveOk && live
+        ? live.specs.map((spec) => ({ value: `insert:${index}:${spec.id}`, label: spec.label || spec.id }))
+        : Object.keys(slot.params ?? {}).map((id) => ({ value: `insert:${index}:${id}`, label: id }));
+      if (options.length > 0) groups.push({ label: `Slot ${index + 1}: ${slot.name}`, options });
+    }
+    return groups;
+  }
+
+  /** Normalized (0..1) manual value of a target before any lane curve is applied. */
+  private laneBaseValue(track: Track, target: string): number {
+    const parsed = parseAutomationTarget(target);
+    if (!parsed) return 0.5;
+    if (parsed.kind === 'volume') return clamp(track.volume, 0, 1);
+    if (parsed.kind === 'pan') return clamp((track.pan + 1) / 2, 0, 1);
+    const slot = track.inserts?.[parsed.slotIndex] ?? null;
+    const live = this.engine.getInsert(track.id, parsed.slotIndex);
+    const spec = live?.specById.get(parsed.paramId);
+    if (spec) return paramNormalize(spec, slot?.params?.[parsed.paramId] ?? spec.defaultValue);
+    const raw = slot?.params?.[parsed.paramId];
+    return typeof raw === 'number' ? clamp(raw, 0, 1) : 0.5;
+  }
+
+  private nextAutomationTarget(track: Track): string {
+    const used = new Set((track.automationLanes ?? []).map((lane) => lane.target));
+    if (!used.has('volume')) return 'volume';
+    if (!used.has('pan')) return 'pan';
+    for (const group of this.automationTargetGroups(track)) {
+      for (const option of group.options) {
+        if (option.value.startsWith('insert:') && !used.has(option.value)) return option.value;
+      }
+    }
+    return 'volume';
+  }
+
+  private createAutomationLane(track: Track, target?: string): AutomationLane {
+    const total = Math.max(1, this.totalBeats());
+    const chosen = target ?? this.nextAutomationTarget(track);
+    const base = this.laneBaseValue(track, chosen);
+    const lane: AutomationLane = {
+      id: uid('lane'),
+      target: chosen,
+      bypassed: false,
+      points: [
+        { id: uid('apt'), beat: 0, value: base, curve: 'linear' },
+        { id: uid('apt'), beat: total, value: base, curve: 'linear' },
+      ],
+    };
+    track.automationLanes = track.automationLanes ?? [];
+    track.automationLanes.push(lane);
+    return lane;
+  }
+
+  private toggleAutomationLanes(trackId: string): void {
+    const track = this.trackById(trackId);
+    if (!track) return;
+    if (this.autoOpenTracks.has(trackId)) {
+      this.autoOpenTracks.delete(trackId);
+    } else {
+      this.autoOpenTracks.add(trackId);
+      if ((track.automationLanes?.length ?? 0) === 0) {
+        this.pushAutomationHistory(this.captureAutomationSnapshot());
+        this.createAutomationLane(track);
+        this.markDirty();
+      }
+    }
+    this.lastAutoTap = null;
+    this.renderArrangement(true);
+    this.vibrate(5);
+  }
+
+  private addAutomationLane(trackId: string): void {
+    const track = this.trackById(trackId);
+    if (!track) return;
+    this.autoOpenTracks.add(trackId);
+    this.pushAutomationHistory(this.captureAutomationSnapshot());
+    this.createAutomationLane(track);
+    this.markDirty();
+    this.renderArrangement(true);
+    this.vibrate(5);
+  }
+
+  private removeAutomationLane(trackId: string, laneId: string): void {
+    const found = this.findAutomationLane(trackId, laneId);
+    if (!found) return;
+    this.pushAutomationHistory(this.captureAutomationSnapshot());
+    this.engine.previewAutomationLane(trackId, { ...found.lane, bypassed: true }, this.currentBeat);
+    found.track.automationLanes = (found.track.automationLanes ?? []).filter((lane) => lane.id !== laneId);
+    if (found.track.automationLanes.length === 0) delete found.track.automationLanes;
+    this.lastAutoTap = null;
+    this.markDirty();
+    this.renderArrangement(true);
+    this.vibrate(5);
+  }
+
+  private toggleAutomationBypass(trackId: string, laneId: string): void {
+    const found = this.findAutomationLane(trackId, laneId);
+    if (!found) return;
+    this.pushAutomationHistory(this.captureAutomationSnapshot());
+    found.lane.bypassed = !found.lane.bypassed;
+    this.markDirty();
+    this.previewAutomation(found.track, found.lane);
+    this.renderArrangement(true);
+    this.vibrate(5);
+  }
+
+  private clearAutomationLane(trackId: string, laneId: string): void {
+    const found = this.findAutomationLane(trackId, laneId);
+    if (!found) return;
+    this.pushAutomationHistory(this.captureAutomationSnapshot());
+    found.lane.points = [];
+    this.lastAutoTap = null;
+    this.markDirty();
+    this.previewAutomation(found.track, found.lane);
+    this.renderArrangement(true);
+    this.vibrate(5);
+  }
+
+  private setAutomationTarget(trackId: string, laneId: string, target: string): void {
+    const found = this.findAutomationLane(trackId, laneId);
+    if (!found || found.lane.target === target) return;
+    this.pushAutomationHistory(this.captureAutomationSnapshot());
+    found.lane.target = target;
+    this.markDirty();
+    this.previewAutomation(found.track, found.lane);
+    this.renderArrangement(true);
+    this.vibrate(5);
+  }
+
+  private automationHeadMarkup(
+    track: Track,
+    lane: AutomationLane,
+    groups: { label: string; options: { value: string; label: string }[] }[],
+  ): string {
+    const tid = escapeHtml(track.id);
+    const lid = escapeHtml(lane.id);
+    const name = escapeHtml(track.name);
+    let known = false;
+    const groupHtml = groups
+      .map((group) => {
+        const options = group.options
+          .map((option) => {
+            const selected = option.value === lane.target;
+            if (selected) known = true;
+            return `<option value="${escapeHtml(option.value)}" ${selected ? 'selected' : ''}>${escapeHtml(option.label)}</option>`;
+          })
+          .join('');
+        return `<optgroup label="${escapeHtml(group.label)}">${options}</optgroup>`;
+      })
+      .join('');
+    const fallback = known ? '' : `<option value="${escapeHtml(lane.target)}" selected>Unavailable target</option>`;
+    return `<div class="auto-head ${lane.bypassed ? 'is-bypassed' : ''}" data-auto-track="${tid}" data-auto-lane="${lid}" style="--track-color:${escapeHtml(track.color)}">
+      <select class="auto-target" data-auto-track="${tid}" data-auto-lane="${lid}" aria-label="Automation target for ${name}" title="Choose the automated target">${fallback}${groupHtml}</select>
+      <div class="auto-actions">
+        <button type="button" class="auto-btn auto-btn--bypass ${lane.bypassed ? 'is-on' : ''}" data-auto-action="bypass" data-auto-track="${tid}" data-auto-lane="${lid}" aria-pressed="${lane.bypassed}" aria-label="Bypass Lane" title="Bypass Lane">${lane.bypassed ? 'Bypassed' : 'Bypass'}</button>
+        <button type="button" class="auto-btn auto-btn--clear" data-auto-action="clear" data-auto-track="${tid}" data-auto-lane="${lid}" aria-label="Clear Lane" title="Clear Lane">Clear</button>
+        <button type="button" class="auto-btn auto-btn--remove" data-auto-action="remove-lane" data-auto-track="${tid}" data-auto-lane="${lid}" aria-label="Remove lane" title="Remove lane">×</button>
+      </div>
+    </div>`;
+  }
+
+  private automationLaneMarkup(track: Track, lane: AutomationLane): string {
+    const tid = escapeHtml(track.id);
+    const lid = escapeHtml(lane.id);
+    const aria = 'Automation curve. Tap the line to add a breakpoint. Drag a breakpoint to change its value or timing. Double-tap a breakpoint to delete it. Tap a line segment to change its curve.';
+    return `<div class="auto-lane ${lane.bypassed ? 'is-bypassed' : ''}" data-auto-track="${tid}" data-auto-lane="${lid}" style="--track-color:${escapeHtml(track.color)}">
+      <canvas class="auto-canvas" data-auto-track="${tid}" data-auto-lane="${lid}" role="img" aria-label="${aria}"></canvas>
+      <span class="auto-lane-readout" aria-hidden="true"></span>
+    </div>`;
+  }
+
+  private redrawAutoCanvases(): void {
+    const totalBeats = Math.max(1, this.totalBeats());
+    for (const canvas of this.arrInnerEl.querySelectorAll<HTMLCanvasElement>('.auto-canvas')) {
+      const found = this.findAutomationLane(canvas.dataset.autoTrack ?? '', canvas.dataset.autoLane ?? '');
+      if (!found) continue;
+      drawAutomationLane(canvas, found.lane, { totalBeats, bypassed: found.lane.bypassed });
+    }
+  }
+
+  private previewAutomation(track: Track, lane: AutomationLane): void {
+    if (this.transport === 'playing' || this.transport === 'recording') return;
+    this.engine.previewAutomationLane(track.id, lane, this.currentBeat);
+  }
+
+  /* ---------------------------------------------------------------- */
+  /* Automation history, Auto Write and live visuals                  */
+  /* ---------------------------------------------------------------- */
+
+  private captureAutomationSnapshot(): string {
+    return JSON.stringify(this.project.tracks.map((track) => [track.id, track.automationLanes ?? null]));
+  }
+
+  private updateAutomationHistoryButtons(): void {
+    const undo = document.getElementById('autoUndoBtn') as HTMLButtonElement | null;
+    const redo = document.getElementById('autoRedoBtn') as HTMLButtonElement | null;
+    if (undo) undo.disabled = this.automationUndoStack.length === 0;
+    if (redo) redo.disabled = this.automationRedoStack.length === 0;
+  }
+
+  private clearAutomationHistory(): void {
+    this.automationUndoStack = [];
+    this.automationRedoStack = [];
+    this.updateAutomationHistoryButtons();
+  }
+
+  private pushAutomationHistory(snapshot: string): void {
+    const top = this.automationUndoStack[this.automationUndoStack.length - 1];
+    if (top !== snapshot) {
+      this.automationUndoStack.push(snapshot);
+      if (this.automationUndoStack.length > 60) this.automationUndoStack.shift();
+    }
+    this.automationRedoStack = [];
+    this.updateAutomationHistoryButtons();
+  }
+
+  private restoreAutomationSnapshot(snapshot: string): void {
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(snapshot);
+    } catch {
+      return;
+    }
+    if (!Array.isArray(parsed)) return;
+    const byTrack = new Map<string, AutomationLane[]>();
+    for (const entry of parsed) {
+      if (!Array.isArray(entry) || typeof entry[0] !== 'string') continue;
+      if (Array.isArray(entry[1])) byTrack.set(entry[0], JSON.parse(JSON.stringify(entry[1])) as AutomationLane[]);
+    }
+    for (const track of this.project.tracks) {
+      const lanes = byTrack.get(track.id);
+      if (lanes && lanes.length > 0) track.automationLanes = lanes;
+      else delete track.automationLanes;
+    }
+    this.lastAutoTap = null;
+    this.arrSig = '';
+    this.engine.refreshAutomationPreview(this.currentBeat);
+    this.renderArrangement(true);
+    this.markDirty();
+  }
+
+  private undoAutomation(): void {
+    const previous = this.automationUndoStack.pop();
+    if (previous === undefined) return;
+    this.automationRedoStack.push(this.captureAutomationSnapshot());
+    this.restoreAutomationSnapshot(previous);
+    this.updateAutomationHistoryButtons();
+    this.showToast('Undid automation edit.', 'info');
+    this.vibrate(4);
+  }
+
+  private redoAutomation(): void {
+    const next = this.automationRedoStack.pop();
+    if (next === undefined) return;
+    this.automationUndoStack.push(this.captureAutomationSnapshot());
+    this.restoreAutomationSnapshot(next);
+    this.updateAutomationHistoryButtons();
+    this.showToast('Redid automation edit.', 'info');
+    this.vibrate(4);
+  }
+
+  private toggleAutoWrite(): void {
+    this.autoWrite = !this.autoWrite;
+    this.renderTransport();
+    this.updateFxAutoWriteDom();
+    this.vibrate(5);
+    this.showToast(
+      this.autoWrite
+        ? 'Auto Write on. Play or record, then drag a fader, pan slider or plugin knob.'
+        : 'Auto Write off.',
+      this.autoWrite ? 'success' : 'info',
+    );
+  }
+
+  private updateFxAutoWriteDom(): void {
+    const btn = this.fxWinEl.querySelector<HTMLButtonElement>('[data-fx="auto-write"]');
+    if (!btn) return;
+    btn.classList.toggle('is-on', this.autoWrite);
+    btn.setAttribute('aria-pressed', String(this.autoWrite));
+    btn.textContent = this.autoWrite ? 'W · Writing' : 'W · Write';
+  }
+
+  private automationTargetLabel(track: Track, target: string): string {
+    const parsed = parseAutomationTarget(target);
+    if (!parsed) return 'Automation';
+    if (parsed.kind === 'volume') return 'Track Volume';
+    if (parsed.kind === 'pan') return 'Track Pan';
+    const slot = track.inserts?.[parsed.slotIndex] ?? null;
+    const live = this.engine.getInsert(track.id, parsed.slotIndex);
+    const spec = live?.specById.get(parsed.paramId);
+    return `${slot?.name ?? `Slot ${parsed.slotIndex + 1}`} · ${spec?.label || parsed.paramId}`;
+  }
+
+  private currentWriteBeat(): number {
+    if (this.engine.isRunning) return clamp(this.engine.getPositionBeats(), 0, Math.max(1, this.totalBeats()));
+    return clamp(this.currentBeat, 0, Math.max(1, this.totalBeats()));
+  }
+
+  private scheduleAutoRedraw(): void {
+    if (this.autoRedrawRaf !== null) return;
+    this.autoRedrawRaf = window.requestAnimationFrame(() => {
+      this.autoRedrawRaf = null;
+      this.redrawAutoCanvases();
+    });
+  }
+
+  /** Starts a write pass for one target. Returns null when Auto Write or playback is not active. */
+  private beginAutomationWrite(trackId: string, target: string, initialValue: number): AutomationWriteSession | null {
+    if (!this.autoWrite || !this.isTransportActive()) return null;
+    const existing = this.automationWrite;
+    if (existing && (existing.trackId !== trackId || existing.target !== target)) this.finishAutomationWrite();
+    const track = this.trackById(trackId);
+    if (!track) return null;
+    const snapshot = this.captureAutomationSnapshot();
+    let lane = (track.automationLanes ?? []).find((item) => item.target === target) ?? null;
+    let layoutChanged = false;
+    if (!lane) {
+      lane = this.createAutomationLane(track, target);
+      layoutChanged = true;
+    }
+    if (lane.bypassed) {
+      lane.bypassed = false;
+      layoutChanged = true;
+    }
+    if (!this.autoOpenTracks.has(trackId)) {
+      this.autoOpenTracks.add(trackId);
+      layoutChanged = true;
+    }
+    if (layoutChanged) {
+      this.arrSig = '';
+      this.renderArrangement(true);
+    }
+    const session: AutomationWriteSession = {
+      trackId,
+      laneId: lane.id,
+      target,
+      label: this.automationTargetLabel(track, target),
+      lastBeat: this.currentWriteBeat(),
+      lastValue: -1,
+      lastAt: 0,
+      writtenIds: new Set(),
+      snapshot,
+      snapshotPushed: false,
+    };
+    this.automationWrite = session;
+    this.writeAutomationValue(trackId, target, initialValue, true);
+    return this.automationWrite;
+  }
+
+  /** Records one thinned keyframe into the target lane while the song is playing. */
+  private writeAutomationValue(trackId: string, target: string, value: number, force = false): void {
+    if (!this.autoWrite || !this.isTransportActive()) return;
+    const track = this.trackById(trackId);
+    if (!track) return;
+    let session = this.automationWrite;
+    if (!session || session.trackId !== trackId || session.target !== target) {
+      session = this.beginAutomationWrite(trackId, target, value);
+      if (!session) return;
+    }
+    const lane = track.automationLanes?.find((item) => item.id === session.laneId);
+    if (!lane) {
+      this.automationWrite = null;
+      return;
+    }
+    const beat = this.currentWriteBeat();
+    const now = performance.now();
+    const normalized = clamp(value, 0, 1);
+    if (beat < session.lastBeat - 0.5) {
+      // The loop wrapped: start a new write pass on the next pass.
+      session.lastBeat = beat;
+      session.lastValue = -1;
+      session.lastAt = 0;
+    }
+    const totalBeats = Math.max(1, this.totalBeats());
+    const minBeatGap = clamp(totalBeats / 220, 0.0625, 0.25);
+    if (!force && session.lastValue >= 0) {
+      const beatDelta = Math.max(0, beat - session.lastBeat);
+      const valueDelta = Math.abs(normalized - session.lastValue);
+      if (beatDelta < minBeatGap && valueDelta < 0.012) return;
+      if (now - session.lastAt < 16 && valueDelta < 0.02) return;
+    }
+    if (!session.snapshotPushed) {
+      session.snapshotPushed = true;
+      this.pushAutomationHistory(session.snapshot);
+    }
+    if (beat >= session.lastBeat) {
+      const low = session.lastBeat;
+      const ids = session.writtenIds;
+      lane.points = lane.points.filter((point) => ids.has(point.id) || point.beat <= low + 0.0005 || point.beat >= beat - 0.0005);
+    }
+    const point = upsertAutomationPoint(lane, beat, normalized, 'linear', 0.025);
+    session.writtenIds.add(point.id);
+    session.lastBeat = beat;
+    session.lastValue = normalized;
+    session.lastAt = now;
+    pruneAutomationPoints(lane);
+    this.scheduleAutoRedraw();
+  }
+
+  /** Ends the current write pass and saves the automation edit. */
+  private finishAutomationWrite(silent = false): void {
+    const session = this.automationWrite;
+    if (!session) return;
+    this.automationWrite = null;
+    this.fxDraggingParam = null;
+    if (silent || !session.snapshotPushed) {
+      this.updateAutomationHistoryButtons();
+      return;
+    }
+    const lane = this.trackById(session.trackId)?.automationLanes?.find((item) => item.id === session.laneId);
+    if (lane) pruneAutomationPoints(lane);
+    this.arrSig = '';
+    this.renderArrangement(true);
+    this.markDirty();
+    this.updateAutomationHistoryButtons();
+    this.showToast(`Automation written · ${session.label}`, 'success');
+  }
+
+  /** Direct DOM updates for mixer faders, pan sliders and open host plugin sliders during playback. */
+  private updateAutomationVisuals(): void {
+    if (!this.isTransportActive()) return;
+    const beat = this.currentBeat;
+    for (const track of this.project.tracks) {
+      const values = trackAutomationValuesAt(track, beat);
+      const volume = values.volume ?? track.volume;
+      const pan = values.pan === null ? track.pan : clamp(values.pan * 2 - 1, -1, 1);
+      if (this.screen === 'studio' && this.page === 'editor') {
+        this.updateRackDialsDom(track, volume, pan);
+      }
+      if (this.screen === 'studio' && this.page === 'mixer') {
+        const channel = this.channelsEl.querySelector<HTMLElement>(`.channel[data-track="${CSS.escape(track.id)}"]`);
+        if (channel) {
+          if (this.faderDragTrackId !== track.id) {
+            const fader = channel.querySelector<HTMLElement>('.fader');
+            if (fader) this.updateFaderDisplay(fader, volume);
+          }
+          if (this.panDragTrackId !== track.id) {
+            const panInput = channel.querySelector<HTMLInputElement>('.pan-slider');
+            if (panInput) {
+              const next = String(Math.round(pan * 100) / 100);
+              if (panInput.value !== next) panInput.value = next;
+            }
+            const panLabel = channel.querySelector<HTMLElement>('.pan-value');
+            if (panLabel) panLabel.textContent = formatPan(pan);
+          }
+        }
+      }
+    }
+    if (!this.fxBackdropEl.hidden) this.updateFxAutomationVisuals(beat);
+  }
+
+  private automationSnapBeat(beat: number, totalBeats: number): number {
+    return clamp(Math.round(beat / STEP_BEATS) * STEP_BEATS, 0, totalBeats);
+  }
+
+  private automationSnapValue(value: number): number {
+    return Math.round(clamp(value, 0, 1) * 100) / 100;
+  }
+
+  private automationReadout(beat: number, value: number): string {
+    const bar = Math.min(this.project.bars, Math.floor(Math.max(0, beat) / BEATS_PER_BAR) + 1);
+    const beatInBar = Math.min(BEATS_PER_BAR, Math.floor((Math.max(0, beat) % BEATS_PER_BAR) + 1e-6) + 1);
+    return `Bar ${bar}.${beatInBar} · ${Math.round(clamp(value, 0, 1) * 100)}%`;
+  }
+
+  /** Touch and mouse editing for one automation canvas: add, drag, double-tap delete, segment tap. */
+  private startAutomationPointer(event: PointerEvent, canvas: HTMLCanvasElement): void {
+    const found = this.findAutomationLane(canvas.dataset.autoTrack ?? '', canvas.dataset.autoLane ?? '');
+    if (!found) return;
+    const { track, lane } = found;
+    event.preventDefault();
+    event.stopPropagation();
+    const rect = canvas.getBoundingClientRect();
+    const cssWidth = rect.width;
+    const cssHeight = rect.height;
+    if (cssWidth <= 0 || cssHeight <= 0) return;
+    const totalBeats = Math.max(1, this.totalBeats());
+    const pointerId = event.pointerId;
+    const touch = event.pointerType !== 'mouse';
+    const startX = event.clientX - rect.left;
+    const startY = event.clientY - rect.top;
+    const readout = canvas.parentElement?.querySelector<HTMLElement>('.auto-lane-readout') ?? null;
+    const setReadout = (text: string): void => {
+      if (readout) readout.textContent = text;
+    };
+    const draw = (activePointId: string | null): void => {
+      drawAutomationLane(canvas, lane, { totalBeats, bypassed: lane.bypassed, activePointId });
+    };
+    const localPoint = (ev: PointerEvent): { x: number; y: number } => ({
+      x: clamp(ev.clientX - rect.left, 0, cssWidth),
+      y: clamp(ev.clientY - rect.top, 0, cssHeight),
+    });
+    const hit = hitTestAutomationLane(lane, startX, startY, cssWidth, cssHeight, totalBeats, touch);
+    let dragId: string | null = null;
+    let pendingSegment: number | null = null;
+    let moved = false;
+    let activeId: string | null = null;
+    const beforeEdit = this.captureAutomationSnapshot();
+    let historyPushed = false;
+    const markEdit = (): void => {
+      if (historyPushed) return;
+      historyPushed = true;
+      this.pushAutomationHistory(beforeEdit);
+    };
+
+    if (hit.kind === 'point' && hit.pointId) {
+      dragId = hit.pointId;
+      activeId = dragId;
+      const point = lane.points.find((item) => item.id === dragId);
+      if (point) setReadout(this.automationReadout(point.beat, point.value));
+    } else if (hit.kind === 'segment' && hit.segmentIndex !== undefined) {
+      pendingSegment = hit.segmentIndex;
+    } else if (hit.kind === 'empty') {
+      const point: AutomationPoint = {
+        id: uid('apt'),
+        beat: this.automationSnapBeat(hit.beat, totalBeats),
+        value: this.automationSnapValue(hit.value),
+        curve: 'linear',
+      };
+      markEdit();
+      lane.points.push(point);
+      sortAutomationPoints(lane.points);
+      dragId = point.id;
+      activeId = point.id;
+      this.markDirty();
+      setReadout(this.automationReadout(point.beat, point.value));
+      this.previewAutomation(track, lane);
+    }
+    draw(activeId);
+
+    const onMove = (ev: PointerEvent): void => {
+      if (ev.pointerId !== pointerId) return;
+      const pos = localPoint(ev);
+      if (!moved && Math.hypot(pos.x - startX, pos.y - startY) > 5) moved = true;
+      if (!moved || !dragId) return;
+      const point = lane.points.find((item) => item.id === dragId);
+      if (!point) return;
+      pendingSegment = null;
+      markEdit();
+      point.beat = this.automationSnapBeat((pos.x / cssWidth) * totalBeats, totalBeats);
+      point.value = this.automationSnapValue(1 - (pos.y - AUTO_PAD_Y) / Math.max(1, cssHeight - AUTO_PAD_Y * 2));
+      sortAutomationPoints(lane.points);
+      setReadout(this.automationReadout(point.beat, point.value));
+      draw(dragId);
+      this.previewAutomation(track, lane);
+    };
+
+    let cleaned = false;
+    const cleanup = (): void => {
+      if (cleaned) return;
+      cleaned = true;
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onCancel);
+    };
+    const onUp = (ev: PointerEvent): void => {
+      if (ev.pointerId !== pointerId) return;
+      cleanup();
+      if (!moved && dragId && hit.kind === 'point') {
+        const now = performance.now();
+        const last = this.lastAutoTap;
+        if (last && last.laneId === lane.id && last.pointId === dragId && now - last.at < 450) {
+          markEdit();
+          lane.points = lane.points.filter((item) => item.id !== dragId);
+          this.lastAutoTap = null;
+          this.markDirty();
+          setReadout('Breakpoint deleted');
+          draw(null);
+          this.previewAutomation(track, lane);
+          return;
+        }
+        this.lastAutoTap = { laneId: lane.id, pointId: dragId, at: now };
+        return;
+      }
+      if (!moved && pendingSegment !== null) {
+        const point = lane.points[pendingSegment];
+        if (point) {
+          markEdit();
+          point.curve = nextAutomationCurve(point.curve);
+          this.lastAutoTap = null;
+          this.markDirty();
+          setReadout(`Curve: ${automationCurveLabel(point.curve)}`);
+          draw(null);
+          this.previewAutomation(track, lane);
+        }
+        return;
+      }
+      if (moved && dragId) {
+        this.lastAutoTap = null;
+        this.markDirty();
+        this.previewAutomation(track, lane);
+      }
+    };
+    const onCancel = (ev: PointerEvent): void => {
+      if (ev.pointerId !== pointerId) return;
+      cleanup();
+      draw(null);
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onCancel);
   }
 
   private renderEditorTabs(force = false): void {
@@ -1487,11 +2289,11 @@ export class App {
     let tools = '';
     let body = '';
     if (padsActive) {
-      tools = padsToggleMarkup(true, true);
+      tools = `${padsToggleMarkup(true, true)}${rackDialsMarkup(track)}`;
       body = editorPadsMarkup(track, this.padsState);
       this.editorBodyEl.className = 'editor-body editor-body--pads';
     } else if (track.kind === 'drums') {
-      tools = `${padsToggleMarkup(false, true)}${drumsToolsMarkup(armed)}`;
+      tools = `${padsToggleMarkup(false, true)}${drumsToolsMarkup(armed, track)}`;
       body = drumsBodyMarkup(track);
       this.editorBodyEl.className = 'editor-body editor-body--drums';
     } else if (synthKind) {
@@ -1519,6 +2321,7 @@ export class App {
     }
     this.lastEditorStep = -2;
     this.updateEditorCursor(this.isTransportActive());
+    this.updateFlTabs();
   }
 
   /** Scroll position that centers the selected (or newest) note, or middle C when the pattern is empty. */
@@ -1535,9 +2338,29 @@ export class App {
     return clamp(row * rowHeight - viewHeight * 0.5 + rowHeight * 0.5, 0, maxScroll);
   }
 
+  /** True while the viewport is wider than tall. */
+  private isLandscape(): boolean {
+    return document.documentElement.dataset.orientation === 'landscape';
+  }
+
+  /** Short landscape screens use the per-strip Inserts drawer; taller screens keep the rack inline. */
+  private isShortLandscape(): boolean {
+    return window.matchMedia(SHORT_LANDSCAPE_QUERY).matches;
+  }
+
+  /** Short landscape strips keep the fader visible and open the insert rack from the Inserts toggle. */
+  private insertsExpanded(trackId: string): boolean {
+    if (!this.isLandscape()) return true;
+    const choice = this.insertsOpenChoice.get(trackId);
+    return choice ?? !this.isShortLandscape();
+  }
+
   private mixerSignature(): string {
     return JSON.stringify([
       this.selectedTrackId,
+      this.isLandscape(),
+      this.isShortLandscape(),
+      this.project.tracks.map((track) => this.insertsExpanded(track.id)),
       this.project.tracks.map((track) => [
         track.id,
         track.name,
@@ -1557,6 +2380,7 @@ export class App {
     const sig = this.mixerSignature();
     if (!force && sig === this.mixerSig) return;
     this.mixerSig = sig;
+    const previousScrollLeft = this.channelsEl.scrollLeft;
     const rackScroll = new Map<string, number>();
     for (const channel of this.channelsEl.querySelectorAll<HTMLElement>('.channel[data-track]')) {
       const list = channel.querySelector<HTMLElement>('.inserts');
@@ -1569,11 +2393,18 @@ export class App {
         const audible = isTrackAudible(this.project, track.id);
         const name = escapeHtml(track.name);
         const id = escapeHtml(track.id);
-        return `<div class="channel ${selected ? 'is-selected' : ''} ${audible ? '' : 'is-silenced'}" data-track="${id}" style="--track-color:${escapeHtml(track.color)}">
+        const expanded = this.insertsExpanded(track.id);
+        const loadedInserts = (track.inserts ?? []).filter(Boolean).length;
+        const rackId = escapeHtml(`inserts-${track.id}`);
+        return `<div class="channel ${selected ? 'is-selected' : ''} ${audible ? '' : 'is-silenced'} ${expanded ? '' : 'is-inserts-collapsed'}" data-track="${id}" style="--track-color:${escapeHtml(track.color)}">
           <div class="channel-head">
             <button type="button" class="channel-name" data-action="select-track" title="Edit ${name} track"><span class="ch-dot"></span><span>${name}</span></button>
             <button type="button" class="channel-menu" data-action="track-menu" aria-label="${name} track options" title="Rename, color, reorder or delete">⋯</button>
           </div>
+          <button type="button" class="inserts-toggle" data-action="toggle-inserts" aria-expanded="${expanded}" aria-controls="${rackId}" title="${expanded ? 'Hide' : 'Show'} ${name} insert rack">
+            <span class="inserts-toggle-label">Inserts</span>
+            <span class="inserts-toggle-meta"><span class="inserts-toggle-count">${loadedInserts}/${INSERT_SLOTS}</span><span class="inserts-toggle-chevron" aria-hidden="true">▾</span></span>
+          </button>
           ${insertSlotsMarkup(track)}
           <div class="channel-btns">
             <button type="button" class="ms-btn ms-btn--mute ${track.muted ? 'is-on' : ''}" data-action="mute" aria-pressed="${track.muted}" aria-label="Mute ${name}" title="Mute ${name} (M)">M</button>
@@ -1600,6 +2431,7 @@ export class App {
         if (list && top) list.scrollTop = top;
       }
     }
+    if (previousScrollLeft > 0) this.channelsEl.scrollLeft = previousScrollLeft;
     this.channelMeters = Array.from(this.channelsEl.querySelectorAll<HTMLElement>('[data-ch-meter]'))
       .map((el) => ({ id: el.dataset.chMeter ?? '', el }))
       .filter((item) => item.id !== '');
@@ -1607,12 +2439,36 @@ export class App {
   }
 
   private updateFaderDom(fader: HTMLElement, track: Track): void {
-    fader.style.setProperty('--level', String(track.volume));
-    fader.setAttribute('aria-valuenow', String(Math.round(track.volume * 100)));
-    const text = volumeDb(track.volume);
+    this.updateFaderDisplay(fader, track.volume);
+  }
+
+  /** Direct DOM update of one mixer fader; does not change the saved manual value. */
+  private updateFaderDisplay(fader: HTMLElement, value: number): void {
+    const level = clamp(value, 0, 1);
+    fader.style.setProperty('--level', String(level));
+    fader.setAttribute('aria-valuenow', String(Math.round(level * 100)));
+    const text = volumeDb(level);
     fader.setAttribute('aria-valuetext', text);
     const db = fader.closest('.channel')?.querySelector('.fader-db');
-    if (db) db.textContent = text;
+    if (db && db.textContent !== text) db.textContent = text;
+  }
+
+  /** Puts mixer faders and pan sliders back on their manual values after playback stops or pauses. */
+  private syncMixerVisualsToProject(): void {
+    if (!this.channelsEl) return;
+    for (const track of this.project.tracks) {
+      const channel = this.channelsEl.querySelector<HTMLElement>(`.channel[data-track="${CSS.escape(track.id)}"]`);
+      if (!channel) continue;
+      const fader = channel.querySelector<HTMLElement>('.fader');
+      if (fader && this.faderDragTrackId !== track.id) this.updateFaderDisplay(fader, track.volume);
+      const panInput = channel.querySelector<HTMLInputElement>('.pan-slider');
+      if (panInput && this.panDragTrackId !== track.id) {
+        const next = String(Math.round(track.pan * 100) / 100);
+        if (panInput.value !== next) panInput.value = next;
+      }
+      const panLabel = channel.querySelector<HTMLElement>('.pan-value');
+      if (panLabel) panLabel.textContent = formatPan(track.pan);
+    }
   }
 
   private renderTransport(): void {
@@ -1644,6 +2500,25 @@ export class App {
     loopBtn.setAttribute('aria-pressed', String(this.loop));
     loopBtn.disabled = recording || busy;
     loopBtn.title = this.loop ? 'Loop is on. Tap to play once and stop at the end.' : 'Loop is off. Tap to repeat the song.';
+    const writeBtn = this.el<HTMLButtonElement>('autoWriteBtn');
+    writeBtn.classList.toggle('is-on', this.autoWrite);
+    writeBtn.setAttribute('aria-pressed', String(this.autoWrite));
+    writeBtn.title = this.autoWrite
+      ? 'Auto Write is armed. Drag a fader, pan slider or plugin knob while the song plays (W).'
+      : 'Auto Write: record fader, pan and plugin knob moves into automation lanes (W).';
+
+    const patBtn = this.el<HTMLButtonElement>('patModeBtn');
+    const songBtn = this.el<HTMLButtonElement>('songModeBtn');
+    patBtn.classList.toggle('is-on', this.patternMode === 'pat');
+    patBtn.setAttribute('aria-pressed', String(this.patternMode === 'pat'));
+    songBtn.classList.toggle('is-on', this.patternMode === 'song');
+    songBtn.setAttribute('aria-pressed', String(this.patternMode === 'song'));
+    const metroBtn = this.el<HTMLButtonElement>('metroBtn');
+    metroBtn.classList.toggle('is-on', this.metronomeOn);
+    metroBtn.setAttribute('aria-pressed', String(this.metronomeOn));
+    metroBtn.title = this.metronomeOn
+      ? 'Metronome is on. Tap to mute the clicks.'
+      : 'Metronome: click on every beat while playing or recording.';
 
     this.ppWavBtnEl.innerHTML = `${icon('download', 18)}<span>${exporting ? 'Rendering WAV…' : 'Export WAV'}</span>`;
     this.ppWavBtnEl.setAttribute('aria-label', exporting ? 'Rendering WAV' : 'Export WAV');
@@ -1667,7 +2542,10 @@ export class App {
     }
     const bar = Math.min(this.project.bars, Math.floor(Math.max(0, bounded) / BEATS_PER_BAR) + 1);
     const beatInBar = Math.min(BEATS_PER_BAR, Math.floor(((Math.max(0, bounded) % BEATS_PER_BAR) + 1e-6) % BEATS_PER_BAR) + 1);
-    const text = `${pad2(bar)}.${beatInBar}`;
+    // FL-style BAR:BEAT:TICK timecode, with 960 ticks per beat.
+    const fraction = Math.max(0, bounded) - Math.floor(Math.max(0, bounded));
+    const tick = Math.min(959, Math.floor(fraction * 960 + 1e-6));
+    const text = `${String(bar).padStart(3, '0')}:${pad2(beatInBar)}:${String(tick).padStart(3, '0')}`;
     if (text !== this.lastPosText) {
       this.lastPosText = text;
       this.posReadoutEl.textContent = text;
@@ -1754,11 +2632,13 @@ export class App {
   }
 
   private finishPlayback(): void {
+    this.finishAutomationWrite();
     this.engine.stop();
     this.transport = 'stopped';
     this.currentBeat = 0;
     this.isScrubbing = false;
     this.arrInnerEl.classList.remove('is-scrubbing');
+    this.syncMixerVisualsToProject();
     this.renderTransport();
     this.updatePlayheadUI(0, false);
   }
@@ -1782,7 +2662,22 @@ export class App {
           if (timer && timer.textContent !== text) timer.textContent = text;
         }
       } else if (!this.isScrubbing) {
-        if (!this.loop && raw >= this.totalBeats() - 0.001) {
+        if (this.patternMode === 'pat') {
+          // PAT mode repeats the selected clip, or the bar under the playhead, without changing the engine.
+          const region = this.patternRegion();
+          if (raw >= region.end - 0.001 || raw < region.start - 0.001) {
+            if (this.loop) {
+              this.currentBeat = region.start;
+              this.engine.seek(region.start);
+              this.updatePlayheadUI(region.start, true);
+            } else {
+              this.finishPlayback();
+            }
+          } else {
+            this.currentBeat = raw;
+            this.updatePlayheadUI(raw, true);
+          }
+        } else if (!this.loop && raw >= this.totalBeats() - 0.001) {
           this.finishPlayback();
         } else {
           this.currentBeat = raw;
@@ -1790,9 +2685,11 @@ export class App {
         }
       }
     }
+    // Animate automated faders, pan sliders and open plugin controls without re-rendering.
+    if (this.isTransportActive()) this.updateAutomationVisuals();
     // Analysers and meter CSS variables are only updated on the visible Mixer page.
     if (this.screen === 'studio' && this.page === 'mixer') this.updateMeters();
-    if (!this.fxBackdropEl.hidden) this.updateFxLiveParams();
+    if (!this.fxBackdropEl.hidden && !this.isTransportActive()) this.updateFxLiveParams();
     this.frameRaf = null;
     if (this.shouldAnimate()) this.frameRaf = window.requestAnimationFrame(this.frame);
   };
@@ -1820,6 +2717,11 @@ export class App {
   private onArrangementPointerDown(event: PointerEvent): void {
     if (event.button !== 0 && event.pointerType === 'mouse') return;
     const target = event.target as Element;
+    const autoCanvas = target.closest<HTMLCanvasElement>('.auto-canvas');
+    if (autoCanvas) {
+      this.startAutomationPointer(event, autoCanvas);
+      return;
+    }
     const clipEl = target.closest<HTMLElement>('.clip');
     if (clipEl?.dataset.trackId && clipEl.dataset.clipId) {
       const track = this.project.tracks.find((item) => item.id === clipEl.dataset.trackId);
@@ -2609,7 +3511,7 @@ export class App {
     if (!track || track.kind !== 'drums') return;
     try {
       const ctx = await this.ensureAudio();
-      const decoded = await ctx.decodeAudioData((await file.arrayBuffer()).slice(0));
+      const decoded = await decodeAudioDataCompat(ctx, await file.arrayBuffer());
       const audio = micAudioFromBuffer(decoded, MAX_DRUM_SAMPLE_SECONDS);
       if (!track.drumPads) track.drumPads = {};
       const name = baseNameNoExt(file.name).slice(0, 40) || 'Sample';
@@ -2855,7 +3757,28 @@ export class App {
       if (Number.isInteger(slotIndex) && slotIndex >= 0 && slotIndex < INSERT_SLOTS) {
         this.toggleRackBypass(trackId, slotIndex);
       }
+    } else if (action === 'toggle-inserts') {
+      const collapsed = channel.classList.toggle('is-inserts-collapsed');
+      const expanded = !collapsed;
+      this.insertsOpenChoice.set(trackId, expanded);
+      btn.setAttribute('aria-expanded', String(expanded));
+      btn.title = expanded ? 'Hide insert rack' : 'Show insert rack';
+      this.vibrate(4);
     }
+  }
+
+  /** Landscape strips scroll sideways, so a vertical mouse wheel scrolls the channel row. */
+  private onChannelsWheel(event: WheelEvent): void {
+    if (!this.isLandscape()) return;
+    const el = this.channelsEl;
+    if (el.scrollWidth <= el.clientWidth + 1) return;
+    // The insert rack and other inner panels keep their own vertical scrolling.
+    if ((event.target as Element | null)?.closest?.('.inserts')) return;
+    const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? el.clientWidth : 1;
+    const delta = Math.abs(event.deltaX) >= Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
+    if (delta === 0) return;
+    event.preventDefault();
+    el.scrollLeft += delta * unit;
   }
 
   private onChannelInput(event: Event): void {
@@ -2868,7 +3791,31 @@ export class App {
     const label = channel?.querySelector('.pan-value');
     if (label) label.textContent = formatPan(track.pan);
     this.engine.applyMix();
+    if (this.autoWrite && this.isTransportActive()) {
+      this.writeAutomationValue(track.id, 'pan', clamp((track.pan + 1) / 2, 0, 1));
+      if (this.panDragTrackId !== track.id) this.finishAutomationWrite();
+    }
     this.scheduleAutosave();
+  }
+
+  /** Starts a pan write pass when the drag begins; keyboard moves write inside onChannelInput. */
+  private onPanPointerDown(event: PointerEvent): void {
+    const input = (event.target as Element).closest<HTMLInputElement>('.pan-slider');
+    if (!input) return;
+    const channel = input.closest<HTMLElement>('.channel');
+    const track = this.project.tracks.find((item) => item.id === channel?.dataset.track);
+    if (!track) return;
+    this.panDragTrackId = track.id;
+    if (this.autoWrite && this.isTransportActive()) {
+      this.beginAutomationWrite(track.id, 'pan', clamp((track.pan + 1) / 2, 0, 1));
+    }
+    const clear = (): void => {
+      if (this.panDragTrackId === track.id) this.panDragTrackId = null;
+      window.removeEventListener('pointerup', clear);
+      window.removeEventListener('pointercancel', clear);
+    };
+    window.addEventListener('pointerup', clear);
+    window.addEventListener('pointercancel', clear);
   }
 
   private onFaderPointerDown(event: PointerEvent): void {
@@ -2882,6 +3829,12 @@ export class App {
     fader.focus({ preventScroll: true });
     const pointerId = event.pointerId;
     let moved = false;
+    this.faderDragTrackId = track.id;
+    const rectAtStart = rail.getBoundingClientRect();
+    if (this.autoWrite && this.isTransportActive() && rectAtStart.height > 0) {
+      const startValue = Math.round(clamp(1 - (event.clientY - rectAtStart.top) / rectAtStart.height, 0, 1) * 100) / 100;
+      this.beginAutomationWrite(track.id, 'volume', startValue);
+    }
     const setFromY = (clientY: number) => {
       const rect = rail.getBoundingClientRect();
       if (rect.height <= 0) return;
@@ -2891,6 +3844,7 @@ export class App {
       track.volume = rounded;
       this.updateFaderDom(fader, track);
       this.engine.applyMix();
+      this.writeAutomationValue(track.id, 'volume', rounded);
     };
     setFromY(event.clientY);
     const onMove = (ev: PointerEvent) => {
@@ -2909,6 +3863,7 @@ export class App {
       this.scheduleAutosave();
     };
     const cleanup = () => {
+      if (this.faderDragTrackId === track.id) this.faderDragTrackId = null;
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
       window.removeEventListener('pointercancel', onCancel);
@@ -2937,6 +3892,10 @@ export class App {
     track.volume = clamp(Math.round(next * 100) / 100, 0, 1);
     this.updateFaderDom(fader, track);
     this.engine.applyMix();
+    if (this.autoWrite && this.isTransportActive()) {
+      this.writeAutomationValue(track.id, 'volume', track.volume);
+      this.finishAutomationWrite();
+    }
     this.scheduleAutosave();
   }
 
@@ -3187,6 +4146,7 @@ export class App {
     if (!this.engine.audioContext) return;
     const failures = await this.engine.syncInserts();
     this.renderMixer();
+    this.renderArrangement();
     if (failures.length > 0) {
       console.warn('Restored insert plugins failed', failures);
       this.showToast(
@@ -3267,9 +4227,12 @@ export class App {
     const values = await live.runtime.readParams();
     if (!matches()) return;
     const merged: WamParamValueMap = {};
+    const laneTargets = activeInsertTargets(track, slotIndex);
+    const laneActive = this.isTransportActive();
     let changed = false;
     for (const spec of live.specs) {
-      const current = Number.isFinite(values[spec.id])
+      const keepBase = laneActive && laneTargets.has(spec.id) && Number.isFinite(slot.params[spec.id]);
+      const current = !keepBase && Number.isFinite(values[spec.id])
         ? values[spec.id]
         : Number.isFinite(slot.params[spec.id])
           ? slot.params[spec.id]
@@ -3285,6 +4248,7 @@ export class App {
     this.fxError = null;
     this.fxBusy = null;
     this.renderMixer();
+    this.renderArrangement();
     this.renderFxPopup();
     this.startFxPolling();
   }
@@ -3477,6 +4441,7 @@ export class App {
       loading: !ready && this.fxError === null,
       error: this.fxError,
       removeArmed: this.fxRemoveArmed,
+      autoWrite: this.autoWrite,
     });
     if (ready && live && this.fxError === null) void this.mountFxGui(this.fxLoadToken, state.trackId, state.slotIndex);
   }
@@ -3613,6 +4578,7 @@ export class App {
       this.fxBusy = null;
       this.markDirty();
       this.renderMixer();
+      this.renderArrangement();
       this.showToast(`Loaded ${provisional.name} into ${track.name} insert ${slotIndex + 1}.`, 'success');
       this.vibrate(8);
       if (stillOpen()) await this.loadFxRuntimeForOpen(trackId, slotIndex);
@@ -3663,6 +4629,10 @@ export class App {
     if (!action || !state) return;
     if (action === 'close') {
       this.closeFxPopup();
+      return;
+    }
+    if (action === 'auto-write') {
+      this.toggleAutoWrite();
       return;
     }
     if (action === 'retry') {
@@ -3803,6 +4773,9 @@ export class App {
       const valueEl = row.querySelector<HTMLElement>('[data-role="value"]');
       if (valueEl) valueEl.textContent = formatParamValue(spec, value);
       this.engine.setInsertParam(state.trackId, state.slotIndex, paramId, value);
+      if (this.autoWrite && this.isTransportActive()) {
+        this.writeAutomationValue(state.trackId, `insert:${state.slotIndex}:${paramId}`, clamp(parseFloat(input.value) || 0, 0, 1));
+      }
       this.scheduleAutosave();
     } else if (input.dataset.fxSlider === 'depth') {
       const paramId = input.dataset.param || '';
@@ -3815,6 +4788,29 @@ export class App {
       if (depthEl) depthEl.textContent = `${Math.round(binding.depth * 100)}%`;
       this.scheduleAutosave();
     }
+  }
+
+  /** A plugin GUI knob or fader moved. Mirror it in the host controls and record when Auto Write is armed. */
+  private onFxGuiParamInput(event: Event): void {
+    const state = this.fxState;
+    if (!state) return;
+    const detail = (event as CustomEvent<{ paramId?: unknown; value?: unknown }>).detail;
+    const paramId = typeof detail?.paramId === 'string' ? detail.paramId : '';
+    const value = Number(detail?.value);
+    if (!paramId || !Number.isFinite(value)) return;
+    const track = this.project.tracks.find((item) => item.id === state.trackId);
+    const slot = track?.inserts[state.slotIndex] ?? null;
+    const live = this.engine.getInsert(state.trackId, state.slotIndex);
+    const spec = live?.specById.get(paramId);
+    if (!track || !slot || !live || !spec) return;
+    slot.params[paramId] = value;
+    this.fxValues[paramId] = value;
+    this.fxDraggingParam = paramId;
+    this.updateFxParamDom(spec, value);
+    if (this.autoWrite && this.isTransportActive()) {
+      this.writeAutomationValue(track.id, `insert:${state.slotIndex}:${paramId}`, paramNormalize(spec, value));
+    }
+    this.scheduleAutosave();
   }
 
   private onFxSubmit(event: Event): void {
@@ -3914,10 +4910,11 @@ export class App {
     const values = await live.runtime.readParams();
     if (this.fxState?.trackId !== state.trackId || this.fxState?.slotIndex !== state.slotIndex) return;
     const active = this.isTransportActive();
+    const laneTargets = activeInsertTargets(track, state.slotIndex);
     let changed = false;
     for (const spec of live.specs) {
       const bound = Boolean(slot.automation?.[spec.id]);
-      if (bound && active) continue;
+      if ((bound || laneTargets.has(spec.id)) && active) continue;
       const value = values[spec.id];
       if (!Number.isFinite(value)) continue;
       if (slot.params[spec.id] !== value) {
@@ -3928,6 +4925,52 @@ export class App {
       if (this.fxDraggingParam !== spec.id) this.updateFxParamDom(spec, value);
     }
     if (changed) this.scheduleAutosave();
+  }
+
+  /** Copies a preset selected inside a plugin GUI straight into the mixer slot and host controls. */
+  private async syncFxAfterPluginPreset(): Promise<void> {
+    const state = this.fxState;
+    if (!state || this.fxBackdropEl.hidden) return;
+    const track = this.project.tracks.find((item) => item.id === state.trackId);
+    const slot = track?.inserts[state.slotIndex] ?? null;
+    const live = this.engine.getInsert(state.trackId, state.slotIndex);
+    if (!track || !slot || !live) return;
+    const values = await live.runtime.readParams();
+    if (this.fxState?.trackId !== state.trackId || this.fxState?.slotIndex !== state.slotIndex) return;
+    let changed = false;
+    for (const spec of live.specs) {
+      const value = values[spec.id];
+      if (!Number.isFinite(value)) continue;
+      if (slot.params[spec.id] !== value) {
+        slot.params[spec.id] = value;
+        changed = true;
+      }
+      this.fxValues[spec.id] = value;
+      this.updateFxParamDom(spec, value);
+    }
+    if (changed) this.markDirty();
+  }
+
+  /** Stores a preset selected inside an instrument GUI in the track's saved synth state. */
+  private async syncSynthAfterPluginPreset(): Promise<void> {
+    const trackId = this.synthTrackId;
+    if (!trackId) return;
+    const track = this.project.tracks.find((item) => item.id === trackId);
+    const runtime = this.synthRuntime ?? this.engine.getInstrumentRuntime(trackId);
+    if (!track || !runtime) return;
+    const values = await runtime.readParams();
+    const params: Record<string, number> = { ...(track.instrumentParams ?? {}) };
+    let changed = false;
+    for (const [id, value] of Object.entries(values)) {
+      if (!Number.isFinite(value)) continue;
+      if (params[id] !== value) {
+        params[id] = value;
+        changed = true;
+      }
+    }
+    if (!changed) return;
+    track.instrumentParams = params;
+    this.markDirty();
   }
 
   private updateFxParamDom(spec: WamParamSpec, value: number): void {
@@ -3944,20 +4987,43 @@ export class App {
     if (valueEl) valueEl.textContent = formatParamValue(spec, value);
   }
 
-  /** Shows live automated values on the host sliders while the transport is running. */
-  private updateFxLiveParams(): void {
+  /** Mirrors an automated value onto the matching rotary knob or fader inside the plugin GUI. */
+  private setFxGuiParamVisual(paramId: string, value: number): void {
+    const gui = this.fxWinEl.querySelector<HTMLElement>('#fxGuiMount');
+    if (!gui) return;
+    for (const control of gui.querySelectorAll<HTMLElement>('.pp-wgk-knob[data-param-id], .pp-wgk-fader[data-param-id]')) {
+      if (control.dataset.paramId !== paramId) continue;
+      const current = Number(control.querySelector('[role="slider"]')?.getAttribute('aria-valuenow'));
+      if (Number.isFinite(current) && Math.abs(current - value) < 1e-6) continue;
+      control.dispatchEvent(new CustomEvent('pp-wgk-host-set', { detail: { value } }));
+    }
+  }
+
+  /** Shows live automated values on the open plugin host sliders and mirror state. */
+  private updateFxAutomationVisuals(beat: number): void {
     const state = this.fxState;
     if (!state || !this.isTransportActive()) return;
     const track = this.project.tracks.find((item) => item.id === state.trackId);
     const slot = track?.inserts[state.slotIndex] ?? null;
     const live = this.engine.getInsert(state.trackId, state.slotIndex);
-    if (!slot || !live || !slot.automation) return;
+    if (!track || !slot || !live) return;
+    const values = trackAutomationValuesAt(track, beat);
     for (const spec of live.specs) {
-      if (!slot.automation[spec.id] || this.fxDraggingParam === spec.id) continue;
-      const value = this.engine.getAutomationValue(state.trackId, state.slotIndex, spec.id);
+      if (this.fxDraggingParam === spec.id) continue;
+      let value: number | null = null;
+      const laneValue = values.inserts.get(`${state.slotIndex}:${spec.id}`);
+      if (laneValue !== undefined) value = paramDenormalize(spec, laneValue);
+      else if (slot.automation?.[spec.id]) value = this.engine.getAutomationValue(state.trackId, state.slotIndex, spec.id);
       if (value === null) continue;
+      this.fxValues[spec.id] = value;
       this.updateFxParamDom(spec, value);
+      this.setFxGuiParamVisual(spec.id, value);
     }
+  }
+
+  /** Kept as the old call site name for the animation loop. */
+  private updateFxLiveParams(): void {
+    if (this.isTransportActive()) this.updateFxAutomationVisuals(this.currentBeat);
   }
 
   /* ---------------------------------------------------------------- */
@@ -3968,9 +5034,11 @@ export class App {
     if (this.transport === 'recording' || this.startingRecording || this.exporting) return;
     if (this.transport === 'playing') {
       const pos = this.engine.getPositionBeats();
+      this.finishAutomationWrite();
       this.engine.stop();
       this.transport = 'paused';
       this.currentBeat = pos;
+      this.syncMixerVisualsToProject();
       this.renderTransport();
       this.updatePlayheadUI(pos, false);
       return;
@@ -3982,8 +5050,14 @@ export class App {
       return;
     }
     let from = this.currentBeat;
-    if (from >= this.totalBeats() - 1e-4) from = 0;
+    if (this.patternMode === 'pat') {
+      const region = this.patternRegion();
+      if (from < region.start - 1e-4 || from >= region.end - 1e-4) from = region.start;
+    } else if (from >= this.totalBeats() - 1e-4) {
+      from = 0;
+    }
     this.engine.start(from, this.loop);
+    this.engine.setMetronomeActive(this.metronomeOn);
     this.transport = 'playing';
     this.currentBeat = from;
     this.renderTransport();
@@ -4002,6 +5076,7 @@ export class App {
   private stopAll(): void {
     this.startingRecording = false;
     this.recordRequest++;
+    this.finishAutomationWrite();
     const rec = this.recording;
     this.recording = null;
     this.engine.stop();
@@ -4009,6 +5084,7 @@ export class App {
     this.currentBeat = 0;
     this.isScrubbing = false;
     this.arrInnerEl.classList.remove('is-scrubbing');
+    this.syncMixerVisualsToProject();
     this.renderTransport();
     if (this.selectedTrack().kind === 'mic') this.renderEditor({ focusPiano: false });
     this.updatePlayheadUI(0, false);
@@ -4090,21 +5166,40 @@ export class App {
   }
 
   private beginMediaRecorder(stream: MediaStream, ctx: AudioContext, startBeat: number): void {
-    const candidates = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'];
+    if (typeof MediaRecorder === 'undefined') throw new Error('This browser cannot record microphone audio.');
+    // Chrome and Firefox record WebM/Opus. iOS Safari records audio/mp4 (AAC); newer Safari
+    // builds may also accept WebM. Pick the first format the browser says it supports.
+    const candidates = [
+      'audio/webm;codecs=opus',
+      'audio/webm',
+      'audio/mp4;codecs=mp4a.40.2',
+      'audio/mp4',
+      'audio/aac',
+    ];
     let mimeType = '';
     for (const candidate of candidates) {
-      if (typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported(candidate)) {
-        mimeType = candidate;
-        break;
+      try {
+        if (MediaRecorder.isTypeSupported(candidate)) {
+          mimeType = candidate;
+          break;
+        }
+      } catch {
+        // Some Safari builds throw for unknown MIME types; try the next one.
       }
     }
-    if (typeof MediaRecorder === 'undefined') throw new Error('This browser cannot record microphone audio.');
-    const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
+    let recorder: MediaRecorder;
+    try {
+      recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+    } catch {
+      // Fall back to the browser default when the requested MIME type is rejected.
+      recorder = new MediaRecorder(stream);
+    }
     const chunks: Blob[] = [];
     recorder.ondataavailable = (event) => {
       if (event.data && event.data.size > 0) chunks.push(event.data);
     };
-    this.recording = { recorder, chunks, startBeat, startedAt: performance.now(), ctx };
+    const blobType = recorder.mimeType || mimeType || 'audio/webm';
+    this.recording = { recorder, chunks, startBeat, startedAt: performance.now(), ctx, mimeType: blobType };
     recorder.start();
   }
 
@@ -4196,7 +5291,7 @@ export class App {
     const rec = this.recording;
     if (!rec) return;
     this.recording = null;
-    this.engine.setMetronomeActive(false);
+    this.engine.setMetronomeActive(this.metronomeOn);
     this.engine.setLoop(this.loop);
     const pos = this.engine.getPositionBeats();
     this.transport = 'playing';
@@ -4212,11 +5307,13 @@ export class App {
   private autoFinishRecording(): void {
     const rec = this.recording;
     if (!rec) return;
+    this.finishAutomationWrite();
     this.recording = null;
     this.recordRequest++;
     this.engine.stop();
     this.transport = 'stopped';
     this.currentBeat = 0;
+    this.syncMixerVisualsToProject();
     this.renderTransport();
     if (this.selectedTrack().kind === 'mic') this.renderEditor({ focusPiano: false });
     this.updatePlayheadUI(0, false);
@@ -4229,7 +5326,7 @@ export class App {
     const targetProject = this.project;
     try {
       const blob = await new Promise<Blob>((resolve, reject) => {
-        const finalize = () => resolve(new Blob(rec.chunks, { type: rec.recorder.mimeType || 'audio/webm' }));
+        const finalize = () => resolve(new Blob(rec.chunks, { type: rec.recorder.mimeType || rec.mimeType || 'audio/webm' }));
         rec.recorder.onerror = () => reject(new Error('Recorder error'));
         rec.recorder.onstop = finalize;
         try {
@@ -4241,7 +5338,7 @@ export class App {
       });
       const data = await blob.arrayBuffer();
       if (data.byteLength === 0) throw new Error('Empty recording');
-      const decoded = await rec.ctx.decodeAudioData(data.slice(0));
+      const decoded = await decodeAudioDataCompat(rec.ctx, data);
       const maxSamples = Math.max(1, Math.floor(maxSeconds * decoded.sampleRate));
       const rawSamples = bufferToMono(decoded, maxSeconds);
       const samples = rawSamples.length > maxSamples ? rawSamples.subarray(0, maxSamples) : rawSamples;
@@ -4695,11 +5792,17 @@ export class App {
       this.renderProjectPage();
     } else if (page === 'arrangement') {
       this.updateTimelineWidth();
+      this.syncArrLabelHeight();
+      window.requestAnimationFrame(() => {
+        this.syncArrLabelHeight();
+        this.redrawAutoCanvases();
+      });
       this.updatePlayheadUI(this.currentBeat, this.isTransportActive());
     } else if (page === 'mixer') {
       this.updateMeters();
       this.requestFrame();
     }
+    this.updateFlTabs();
   }
 
   private toggleViewMenu(): void {
@@ -4762,13 +5865,21 @@ export class App {
     root.dataset.pointer = coarse ? 'coarse' : 'fine';
     // Home grid columns follow the width; timeline labels widen on touch for 44px M/S/A buttons.
     root.style.setProperty('--grid-min', width < 420 ? '132px' : width < 700 ? '148px' : width < 1000 ? '168px' : '184px');
-    root.style.setProperty('--arr-label-w', `${coarse ? (width < 480 ? 168 : 228) : width < 480 ? 136 : width < 760 ? 144 : 156}px`);
+    root.style.setProperty('--arr-label-w', `${coarse ? (width < 480 ? 204 : 268) : width < 480 ? 196 : width < 760 ? 210 : 236}px`);
     // Piano roll row height keeps the 73-key range readable and usable on every screen.
     root.style.setProperty('--pr-row-h', `${coarse ? (short ? 30 : 40) : short ? 22 : 28}px`);
     // Faders need less vertical travel on short landscape screens.
     root.style.setProperty('--fader-min', `${height <= 380 || (short && coarse) ? 44 : short ? 56 : 96}px`);
     root.style.setProperty('--studio-pad-y', short ? '6px' : '8px');
-    if (this.arrInnerEl) this.updateTimelineWidth();
+    if (this.channelsEl && this.project) this.renderMixer();
+    if (this.arrInnerEl) {
+      this.updateTimelineWidth();
+      this.syncArrLabelHeight();
+      window.requestAnimationFrame(() => {
+        this.syncArrLabelHeight();
+        this.redrawAutoCanvases();
+      });
+    }
   }
 
   private toggleLoop(): void {
@@ -4778,6 +5889,264 @@ export class App {
     this.renderTransport();
     this.showToast(this.loop ? 'Loop on.' : 'Loop off. Playback stops at the end of the song.', 'info');
     this.vibrate(5);
+  }
+
+  private loadFlPrefs(): void {
+    try {
+      const raw = localStorage.getItem(FL_PREFS_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw) as { patternMode?: unknown; metronomeOn?: unknown };
+      if (parsed.patternMode === 'pat' || parsed.patternMode === 'song') this.patternMode = parsed.patternMode;
+      if (typeof parsed.metronomeOn === 'boolean') this.metronomeOn = parsed.metronomeOn;
+    } catch {
+      // Broken preferences fall back to the defaults.
+    }
+  }
+
+  private saveFlPrefs(): void {
+    try {
+      localStorage.setItem(FL_PREFS_KEY, JSON.stringify({ patternMode: this.patternMode, metronomeOn: this.metronomeOn }));
+    } catch {
+      // Preferences are optional when storage is blocked.
+    }
+  }
+
+  /** Pattern region: the selected clip, or the bar under the playhead. */
+  private patternRegion(): { start: number; end: number } {
+    const clip = this.selectedClip();
+    if (clip) {
+      const length = Math.max(1, clipLengthBars(clip, this.project.bpm));
+      const start = clamp(clip.start, 0, Math.max(0, this.project.bars - 1)) * BEATS_PER_BAR;
+      return { start, end: Math.min(this.totalBeats(), (clip.start + length) * BEATS_PER_BAR) };
+    }
+    const bar = clamp(Math.floor(Math.max(0, this.currentBeat) / BEATS_PER_BAR), 0, Math.max(0, this.project.bars - 1));
+    return { start: bar * BEATS_PER_BAR, end: Math.min(this.totalBeats(), (bar + 1) * BEATS_PER_BAR) };
+  }
+
+  private setPatternMode(mode: 'pat' | 'song'): void {
+    if (this.patternMode === mode) return;
+    this.patternMode = mode;
+    if (mode === 'pat' && this.transport === 'playing' && !this.isScrubbing) {
+      const region = this.patternRegion();
+      const pos = this.engine.getPositionBeats();
+      if (pos < region.start - 1e-4 || pos >= region.end - 1e-4) {
+        this.currentBeat = region.start;
+        this.engine.seek(region.start);
+        this.updatePlayheadUI(region.start, true);
+      }
+    }
+    this.saveFlPrefs();
+    this.renderTransport();
+    this.vibrate(5);
+    this.showToast(mode === 'pat' ? 'Pattern mode: loops the selected clip or bar.' : 'Song mode: plays the whole playlist.', 'info');
+  }
+
+  private toggleMetronome(): void {
+    this.metronomeOn = !this.metronomeOn;
+    if (this.isTransportActive()) {
+      this.engine.setMetronomeVolume(this.settings.metronomeVolume);
+      this.engine.setMetronomeActive(this.metronomeOn);
+    }
+    this.saveFlPrefs();
+    this.renderTransport();
+    this.vibrate(5);
+    this.showToast(this.metronomeOn ? 'Metronome on: click on every beat.' : 'Metronome off.', 'info');
+  }
+
+  private activeFlTab(): FlTab {
+    if (this.page === 'arrangement') return 'playlist';
+    if (this.page === 'mixer') return 'mixer';
+    if (this.page === 'browser') return 'browser';
+    if (this.page === 'project') return 'projects';
+    const track = this.selectedTrack();
+    if (!track) return 'rack';
+    if (this.editorPads && track.kind !== 'mic') return 'rack';
+    return track.kind === 'bass' || track.kind === 'lead' ? 'piano' : 'rack';
+  }
+
+  private updateFlTabs(): void {
+    const tabs = document.getElementById('flTabs');
+    if (!tabs) return;
+    const active = this.activeFlTab();
+    for (const btn of tabs.querySelectorAll<HTMLElement>('[data-fl-tab]')) {
+      const on = btn.dataset.flTab === active;
+      btn.classList.toggle('is-active', on);
+      btn.setAttribute('aria-selected', String(on));
+    }
+  }
+
+  /** Switches Studio windows from the FL-style mobile view tabs. */
+  private openFlTab(tab: FlTab): void {
+    this.closeTrackMenu();
+    if (tab === 'playlist') {
+      this.setPage('arrangement');
+      return;
+    }
+    if (tab === 'mixer') {
+      this.setPage('mixer');
+      return;
+    }
+    if (tab === 'browser') {
+      this.setPage('browser');
+      return;
+    }
+    if (tab === 'projects') {
+      this.setPage('project');
+      return;
+    }
+    if (tab === 'rack') {
+      const current = this.selectedTrack();
+      if (!current || current.kind === 'mic') {
+        const drums = this.project.tracks.find((track) => track.kind === 'drums');
+        if (drums) this.selectTrack(drums.id, false);
+      }
+      this.setPage('editor');
+      this.renderEditor({ focusPiano: false }, true);
+      this.updateFlTabs();
+      return;
+    }
+    // Piano Roll needs a Bass or Lead synth track.
+    const current = this.selectedTrack();
+    if (!current || (current.kind !== 'bass' && current.kind !== 'lead')) {
+      const synth = this.project.tracks.find((track) => track.kind === 'bass' || track.kind === 'lead');
+      if (!synth) {
+        this.showToast('Add a Bass or Lead track to use the Piano Roll.', 'info');
+        this.updateFlTabs();
+        return;
+      }
+      this.selectTrack(synth.id, false);
+    }
+    this.editorPads = false;
+    this.setPage('editor');
+    this.renderEditor({ focusPiano: true }, true);
+    this.updateFlTabs();
+  }
+
+  /* ---------------------------------------------------------------- */
+  /* Channel Rack mini volume and pan dials                           */
+  /* ---------------------------------------------------------------- */
+
+  private onRackDialPointerDown(event: PointerEvent): void {
+    if (event.button !== 0 && event.pointerType === 'mouse') return;
+    const knob = (event.target as Element).closest<HTMLElement>('[data-rack-dial]');
+    if (!knob) return;
+    const track = this.project.tracks.find((item) => item.id === knob.dataset.track);
+    if (!track) return;
+    event.preventDefault();
+    knob.focus({ preventScroll: true });
+    const kind: 'volume' | 'pan' = knob.dataset.rackDial === 'pan' ? 'pan' : 'volume';
+    const pointerId = event.pointerId;
+    const startValue = kind === 'volume' ? track.volume : track.pan;
+    this.rackDialDrag = { trackId: track.id, kind, pointerId, startX: event.clientX, startY: event.clientY, startValue, moved: false };
+    if (this.autoWrite && this.isTransportActive()) {
+      this.beginAutomationWrite(track.id, kind, clamp(kind === 'volume' ? startValue : (startValue + 1) / 2, 0, 1));
+    }
+    const onMove = (ev: PointerEvent): void => {
+      const drag = this.rackDialDrag;
+      if (!drag || ev.pointerId !== pointerId) return;
+      const dy = drag.startY - ev.clientY + (ev.clientX - drag.startX) * 0.35;
+      if (Math.abs(dy) > 1) drag.moved = true;
+      if (kind === 'volume') this.applyRackDial(track.id, 'volume', clamp(Math.round((drag.startValue + dy / 140) * 100) / 100, 0, 1));
+      else this.applyRackDial(track.id, 'pan', clamp(Math.round((drag.startValue + dy / 90) * 50) / 50, -1, 1));
+    };
+    const cleanup = (): void => {
+      const drag = this.rackDialDrag;
+      if (drag && drag.pointerId === pointerId) this.rackDialDrag = null;
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onCancel);
+      if (drag?.moved) this.scheduleAutosave();
+    };
+    const onUp = (ev: PointerEvent): void => {
+      if (ev.pointerId === pointerId) cleanup();
+    };
+    const onCancel = (ev: PointerEvent): void => {
+      if (ev.pointerId === pointerId) cleanup();
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onCancel);
+  }
+
+  private onRackDialKeyDown(event: KeyboardEvent): void {
+    const knob = (event.target as Element).closest<HTMLElement>('[data-rack-dial]');
+    if (!knob) return;
+    const track = this.project.tracks.find((item) => item.id === knob.dataset.track);
+    if (!track) return;
+    const kind: 'volume' | 'pan' = knob.dataset.rackDial === 'pan' ? 'pan' : 'volume';
+    const key = event.key;
+    let next: number | null = null;
+    if (kind === 'volume') {
+      if (key === 'ArrowUp' || key === 'ArrowRight') next = track.volume + 0.02;
+      else if (key === 'ArrowDown' || key === 'ArrowLeft') next = track.volume - 0.02;
+      else if (key === 'PageUp') next = track.volume + 0.1;
+      else if (key === 'PageDown') next = track.volume - 0.1;
+      else if (key === 'Home') next = 0;
+      else if (key === 'End') next = 1;
+      if (next === null) return;
+      event.preventDefault();
+      event.stopPropagation();
+      this.applyRackDial(track.id, 'volume', clamp(Math.round(next * 100) / 100, 0, 1));
+    } else {
+      if (key === 'ArrowUp' || key === 'ArrowRight') next = track.pan + 0.04;
+      else if (key === 'ArrowDown' || key === 'ArrowLeft') next = track.pan - 0.04;
+      else if (key === 'PageUp') next = track.pan + 0.2;
+      else if (key === 'PageDown') next = track.pan - 0.2;
+      else if (key === 'Home') next = -1;
+      else if (key === 'End') next = 1;
+      if (next === null) return;
+      event.preventDefault();
+      event.stopPropagation();
+      this.applyRackDial(track.id, 'pan', clamp(Math.round(next * 50) / 50, -1, 1));
+    }
+    if (this.autoWrite && this.isTransportActive()) this.finishAutomationWrite();
+    this.scheduleAutosave();
+  }
+
+  /** Applies a Channel Rack dial value to the track, the mixer strip and Auto Write. */
+  private applyRackDial(trackId: string, kind: 'volume' | 'pan', value: number): void {
+    const track = this.project.tracks.find((item) => item.id === trackId);
+    if (!track) return;
+    if (kind === 'volume') {
+      if (track.volume === value) return;
+      track.volume = value;
+    } else {
+      if (track.pan === value) return;
+      track.pan = value;
+    }
+    this.engine.applyMix();
+    this.updateRackDialsDom(track);
+    this.writeAutomationValue(track.id, kind, clamp(kind === 'volume' ? value : (value + 1) / 2, 0, 1));
+    const channel = this.channelsEl?.querySelector<HTMLElement>(`.channel[data-track="${CSS.escape(track.id)}"]`);
+    if (channel) {
+      if (kind === 'volume') {
+        const fader = channel.querySelector<HTMLElement>('.fader');
+        if (fader) this.updateFaderDisplay(fader, value);
+      } else {
+        const panInput = channel.querySelector<HTMLInputElement>('.pan-slider');
+        if (panInput) panInput.value = String(Math.round(value * 100) / 100);
+        const panLabel = channel.querySelector<HTMLElement>('.pan-value');
+        if (panLabel) panLabel.textContent = formatPan(value);
+      }
+    }
+  }
+
+  /** Mirrors volume and pan into the Channel Rack dials without a re-render. */
+  private updateRackDialsDom(track: Track, volume = track.volume, pan = track.pan): void {
+    if (!this.editorToolsEl) return;
+    for (const knob of this.editorToolsEl.querySelectorAll<HTMLElement>('[data-rack-dial]')) {
+      if (knob.dataset.track !== track.id) continue;
+      const kind: 'volume' | 'pan' = knob.dataset.rackDial === 'pan' ? 'pan' : 'volume';
+      const norm = kind === 'volume' ? clamp(volume, 0, 1) : clamp((pan + 1) / 2, 0, 1);
+      const rot = `${(-135 + norm * 270).toFixed(1)}deg`;
+      if (knob.style.getPropertyValue('--rot') !== rot) knob.style.setProperty('--rot', rot);
+      const now = String(Math.round(norm * 200 - 100));
+      if (knob.getAttribute('aria-valuenow') !== now) knob.setAttribute('aria-valuenow', now);
+      const text = kind === 'volume' ? volumeDb(volume) : formatPan(pan);
+      if (knob.getAttribute('aria-valuetext') !== text) knob.setAttribute('aria-valuetext', text);
+      const out = knob.parentElement?.querySelector<HTMLElement>('[data-rack-out]');
+      if (out && out.textContent !== text) out.textContent = text;
+    }
   }
 
   private toggleArm(trackId: string): void {
@@ -5102,9 +6471,8 @@ export class App {
       });
       return;
     }
-    this.sbSearchEl.placeholder =
-      this.browserRoot === 'kits' ? 'Search drum kits…' : this.browserRoot === 'presets' ? 'Search synth presets…' : 'Search sounds and folders…';
-    this.sbSearchEl.setAttribute('aria-label', this.browserRoot === 'kits' ? 'Search drum kits' : this.browserRoot === 'presets' ? 'Search synth presets' : 'Search sounds');
+    this.sbSearchEl.placeholder = this.browserRoot === 'kits' ? 'Search drum kits…' : 'Search sounds and folders…';
+    this.sbSearchEl.setAttribute('aria-label', this.browserRoot === 'kits' ? 'Search drum kits' : 'Search sounds');
     this.browserBodyEl.className = 'browser-scroll browser-scroll--sounds';
     this.ensureSoundLibraryLoaded();
     this.renderBrowserBody();
@@ -5170,7 +6538,7 @@ export class App {
     let libraryMode: 'folder' | 'files' | null = this.libraryConfig?.mode ?? null;
     const libraryName: string | null = this.libraryConfig?.folderName ?? null;
 
-    if (root === 'kits' || root === 'presets') {
+    if (root === 'kits') {
       return {
         root,
         folder: null,
@@ -5390,10 +6758,6 @@ export class App {
       this.applyKit(id);
       return;
     }
-    if (action === 'apply-synth' && id) {
-      this.applySynthPreset(id);
-      return;
-    }
     if (action === 'load-plugin' && id) {
       void this.loadPluginIntoTarget(id);
       return;
@@ -5605,7 +6969,7 @@ export class App {
     const file = await entry.fileHandle.getFile?.();
     if (!file) throw new Error('That file could not be read.');
     const ctx = await this.ensureAudio();
-    const decoded = await ctx.decodeAudioData((await file.arrayBuffer()).slice(0));
+    const decoded = await decodeAudioDataCompat(ctx, await file.arrayBuffer());
     const audio = micAudioFromBuffer(decoded, maxSeconds);
     return { name: entry.name, folder: entry.folder, audio };
   }
@@ -5787,7 +7151,7 @@ export class App {
         const folder = core ?? rawFolder;
         if (!core && folder !== 'Unsorted') extras.add(folder);
         try {
-          const decoded = await offline.decodeAudioData((await file.arrayBuffer()).slice(0));
+          const decoded = await decodeAudioDataCompat(offline, await file.arrayBuffer());
           const mono = bufferToMono(decoded, MAX_VIRTUAL_SAMPLE_SECONDS);
           if (mono.length < 8) {
             skipped++;
@@ -6513,40 +7877,6 @@ export class App {
     this.vibrate(6);
   }
 
-  private applySynthPreset(id: string): void {
-    const preset = SYNTH_PRESETS.find((item) => item.id === id);
-    if (!preset) return;
-    if (this.transport === 'recording' || this.startingRecording) {
-      this.showToast('Finish the recording before changing patterns.', 'info');
-      return;
-    }
-    const selected = this.selectedTrack();
-    let track = selected?.kind === preset.kind ? selected : this.project.tracks.find((item) => item.kind === preset.kind);
-    if (!track) {
-      track = createTrack(preset.kind);
-      track.name = this.uniqueTrackName(preset.kind);
-      this.project.tracks.push(track);
-      this.engine.setProject(this.project);
-      this.arrSig = '';
-      this.mixerSig = '';
-      this.editorTabsSig = '';
-    }
-    const key = `synth:${id}`;
-    const nonEmpty = (track.notes?.length ?? 0) > 0;
-    if (nonEmpty && this.browserConfirm !== key) {
-      this.armBrowserConfirm(key);
-      return;
-    }
-    this.browserConfirm = null;
-    track.notes = preset.notes.map((note) => ({ id: uid('note'), ...note }));
-    if (this.selectedTrackId === track.id) this.renderEditor({ focusPiano: false });
-    this.renderArrangement();
-    this.markDirty();
-    this.renderBrowser();
-    this.showToast(`Loaded preset “${preset.name}” into ${track.name}.`, 'success');
-    this.vibrate(6);
-  }
-
   private async loadPluginIntoTarget(pluginId: string): Promise<void> {
     if (this.browserBusy !== null) return;
     const plugin = this.fxCatalog.find((item) => item.id === pluginId);
@@ -6624,6 +7954,7 @@ export class App {
       this.browserTarget = { trackId: track.id, slotIndex: this.firstEmptySlotIndex(track, slotIndex) };
       this.markDirty();
       this.renderMixer();
+      this.renderArrangement();
       this.renderBrowser();
       this.showToast(`Loaded ${provisional.name} into ${track.name} insert ${slotIndex + 1}.`, 'success');
       this.vibrate(8);
@@ -6824,6 +8155,24 @@ export class App {
             fxTarget.isContentEditable ||
             (fxTarget.tagName === 'INPUT' && ['text', 'search', 'url', 'email', 'number', 'tel', 'password'].includes((fxTarget as HTMLInputElement).type))),
       );
+      const fxLower = event.key.toLowerCase();
+      const fxMod = (event.ctrlKey || event.metaKey) && !event.altKey;
+      if (!fxTyping && fxMod && fxLower === 'z') {
+        event.preventDefault();
+        if (event.shiftKey) this.redoAutomation();
+        else this.undoAutomation();
+        return;
+      }
+      if (!fxTyping && fxMod && fxLower === 'y') {
+        event.preventDefault();
+        this.redoAutomation();
+        return;
+      }
+      if (!fxTyping && !event.ctrlKey && !event.metaKey && !event.altKey && fxLower === 'w') {
+        event.preventDefault();
+        if (!event.repeat) this.toggleAutoWrite();
+        return;
+      }
       if (!fxTyping && !event.ctrlKey && !event.metaKey && !event.altKey && (event.key === ' ' || event.code === 'Space')) {
         event.preventDefault();
         if (!event.repeat) this.togglePlayStop();
@@ -6858,10 +8207,19 @@ export class App {
       }
       return;
     }
+    const modKey = event.ctrlKey || event.metaKey;
     if (event.ctrlKey || event.metaKey || event.altKey) {
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
+      const modLower = event.key.toLowerCase();
+      if (modKey && modLower === 's') {
         event.preventDefault();
         this.saveProject();
+      } else if (modKey && !event.altKey && modLower === 'z') {
+        event.preventDefault();
+        if (event.shiftKey) this.redoAutomation();
+        else this.undoAutomation();
+      } else if (modKey && !event.altKey && modLower === 'y') {
+        event.preventDefault();
+        this.redoAutomation();
       }
       return;
     }
@@ -6921,6 +8279,11 @@ export class App {
     if (lower === 's') {
       event.preventDefault();
       this.toggleTrackFlag(this.selectedTrackId, 'soloed');
+      return;
+    }
+    if (lower === 'w') {
+      event.preventDefault();
+      if (!event.repeat) this.toggleAutoWrite();
       return;
     }
     if (lower === 'h') {

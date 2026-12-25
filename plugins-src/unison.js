@@ -330,6 +330,19 @@ export default class PocketProdUnisonPlugin extends WebAudioModule {
       accent: ACCENT,
       variant: 'obsidian',
       screws: true,
+      presetId: DESCRIPTOR.identifier,
+      presets: [
+        { name: 'Init Saw', values: { osc: 0, detune: 0.08, spread: 0.35, sub: 0.15, cutoff: 9000, resonance: 1.2, filterMode: 0, attack: 0.004, decay: 0.28, sustain: 0.85, release: 0.18, lfoRate: 1, lfoDepth: 0, lfoTarget: 0, note: 48, mix: 0.75 } },
+        { name: 'Rage SuperLead', values: { osc: 0, detune: 0.48, spread: 0.85, sub: 0.3, cutoff: 5800, resonance: 3.8, filterMode: 0, attack: 0.003, decay: 0.2, sustain: 0.82, release: 0.16, lfoRate: 5.5, lfoDepth: 0.12, lfoTarget: 1, note: 60, mix: 0.9 } },
+        { name: 'Pluggnb Sine Bell', values: { osc: 3, detune: 0.12, spread: 0.5, sub: 0.1, cutoff: 9500, resonance: 1.4, filterMode: 0, attack: 0.002, decay: 0.2, sustain: 0.08, release: 0.35, lfoRate: 4, lfoDepth: 0.08, lfoTarget: 1, note: 72, mix: 0.8 } },
+        { name: 'Hyperpop Detune', values: { osc: 0, detune: 0.95, spread: 1, sub: 0.28, cutoff: 12000, resonance: 2.4, filterMode: 0, attack: 0.002, decay: 0.24, sustain: 0.82, release: 0.25, lfoRate: 6.5, lfoDepth: 0.18, lfoTarget: 1, note: 60, mix: 0.92 } },
+        { name: 'Sub Zero 808', values: { osc: 3, detune: 0.05, spread: 0.12, sub: 0.95, cutoff: 420, resonance: 2.2, filterMode: 0, attack: 0.002, decay: 0.3, sustain: 0.92, release: 0.07, lfoRate: 0.2, lfoDepth: 0, lfoTarget: 0, note: 36, mix: 0.95 } },
+        { name: 'Dark Pad Choir', values: { osc: 0, detune: 0.58, spread: 0.9, sub: 0.3, cutoff: 950, resonance: 2.8, filterMode: 0, attack: 0.55, decay: 0.7, sustain: 0.86, release: 0.85, lfoRate: 0.28, lfoDepth: 0.18, lfoTarget: 0, note: 48, mix: 0.82 } },
+        { name: 'Acid Squelch', values: { osc: 0, detune: 0.06, spread: 0.25, sub: 0.35, cutoff: 340, resonance: 13.5, filterMode: 0, attack: 0.002, decay: 0.16, sustain: 0.55, release: 0.1, lfoRate: 3.2, lfoDepth: 0.55, lfoTarget: 0, note: 48, mix: 0.88 } },
+        { name: 'Super Saw Pad', values: { osc: 0, detune: 0.55, spread: 0.8, sub: 0.25, cutoff: 2600, resonance: 2.2, filterMode: 0, attack: 0.35, decay: 0.6, sustain: 0.8, release: 1.1, lfoRate: 0.35, lfoDepth: 0.2, lfoTarget: 0, note: 48, mix: 0.8 } },
+        { name: 'Warm Analog Bass', values: { osc: 1, detune: 0.22, spread: 0.3, sub: 0.7, cutoff: 700, resonance: 4, filterMode: 0, attack: 0.004, decay: 0.22, sustain: 0.55, release: 0.18, lfoRate: 1.5, lfoDepth: 0.05, lfoTarget: 0, note: 36, mix: 0.85 } },
+        { name: 'Glass Lead', values: { osc: 3, detune: 0.4, spread: 0.7, sub: 0.15, cutoff: 5200, resonance: 1.6, filterMode: 1, attack: 0.01, decay: 0.35, sustain: 0.65, release: 0.45, lfoRate: 4.5, lfoDepth: 0.3, lfoTarget: 1, note: 60, mix: 0.75 } },
+      ],
     });
     const root = plate.root;
     const body = plate.body;
@@ -384,6 +397,9 @@ export default class PocketProdUnisonPlugin extends WebAudioModule {
         variant: opts.variant || 'segment',
         columns: opts.columns || Math.min(labels.length, 4),
         ariaLabel: info?.label || opts.label || id,
+        node,
+        paramId: id,
+        defaultIndex: Math.round(infos.get(id)?.defaultValue ?? 0),
         onChange: (index) => send(id, index),
       });
       rows.set(id, row);

@@ -369,6 +369,18 @@ export default class PocketProdConsoleEstripPlugin extends WebAudioModule {
       variant: 'console',
       accent: ACCENT,
       brand: 'PocketProd · Mix Console',
+      presetId: DESCRIPTOR.identifier,
+      presets: [
+        { name: 'Vocal Clarity', values: { hpf: 110, lpf: 16000, lfF: 100, lfG: -3, lmF: 350, lmG: -2, lmQ: 1.2, hmF: 3000, hmG: 3, hmQ: 1, hfF: 9500, hfG: 4, gate: -50, thr: -22, ratio: 3.5, makeup: 4 } },
+        { name: 'Punchy Drums', values: { hpf: 60, lpf: 19000, lfF: 80, lfG: 3, lmF: 400, lmG: -3, lmQ: 1.4, hmF: 3500, hmG: 2, hmQ: 1, hfF: 8500, hfG: 3, gate: -58, thr: -16, ratio: 5, makeup: 5 } },
+        { name: 'Warm Bass', values: { hpf: 35, lpf: 6000, lfF: 70, lfG: 2, lmF: 250, lmG: 1, lmQ: 1, hmF: 1200, hmG: -2, hmQ: 1, hfF: 4000, hfG: -2, gate: -60, thr: -24, ratio: 4, makeup: 6 } },
+        { name: 'Gentle Bus', values: { hpf: 30, lpf: 18000, lfF: 100, lfG: 0.5, lmF: 600, lmG: 0.5, lmQ: 0.8, hmF: 3200, hmG: 0.5, hmQ: 0.8, hfF: 8000, hfG: 0.5, gate: -70, thr: -12, ratio: 2, makeup: 2 } },
+        { name: 'Broadcast', values: { hpf: 90, lpf: 15000, lfF: 120, lfG: -2, lmF: 500, lmG: -1.5, lmQ: 1.1, hmF: 2800, hmG: 2.5, hmQ: 1.2, hfF: 7500, hfG: 2, gate: -45, thr: -28, ratio: 6, makeup: 7 } },
+        { name: 'Rock Snare', values: { hpf: 70, lpf: 18000, lfF: 100, lfG: 4, lmF: 240, lmG: -4, lmQ: 1.5, hmF: 3800, hmG: 4, hmQ: 1.3, hfF: 9500, hfG: 3, gate: -52, thr: -18, ratio: 5, makeup: 6 } },
+        { name: 'Lead Vocal Pop', values: { hpf: 95, lpf: 17000, lfF: 150, lfG: -2, lmF: 380, lmG: -3, lmQ: 1.4, hmF: 2600, hmG: 2, hmQ: 1, hfF: 10500, hfG: 4.5, gate: -48, thr: -24, ratio: 4, makeup: 5 } },
+        { name: 'Acoustic Glue', values: { hpf: 55, lpf: 16500, lfF: 90, lfG: 2, lmF: 300, lmG: -2.5, lmQ: 1.2, hmF: 4200, hmG: 2, hmQ: 1.1, hfF: 9000, hfG: 3, gate: -62, thr: -15, ratio: 3, makeup: 3 } },
+        { name: 'Mix Bus Glue', values: { hpf: 30, lpf: 19000, lfF: 80, lfG: 1, lmF: 450, lmG: -0.5, lmQ: 0.9, hmF: 2500, hmG: 0.5, hmQ: 0.9, hfF: 8000, hfG: 1, gate: -75, thr: -10, ratio: 2, makeup: 2 } },
+      ],
     });
     const root = face.root;
     root.classList.add('pp-console-root');

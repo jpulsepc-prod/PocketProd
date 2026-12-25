@@ -31,7 +31,9 @@ export type IconName =
   | 'search'
   | 'arrowLeft'
   | 'chevronRight'
-  | 'power';
+  | 'power'
+  | 'fader'
+  | 'metro';
 
 const ICONS: Record<IconName, string> = {
   play: '<path d="M8 5.2v13.6L19 12z" fill="currentColor" stroke="none"/>',
@@ -67,6 +69,8 @@ const ICONS: Record<IconName, string> = {
   arrowLeft: '<path d="M20 12H4"/><path d="m10 6-6 6 6 6"/>',
   chevronRight: '<path d="m9.5 6 6 6-6 6"/>',
   power: '<path d="M12 3v9"/><path d="M6.6 6.6a7.5 7.5 0 1 0 10.8 0"/>',
+  fader: '<path d="M6 4v16M12 4v16M18 4v16"/><rect x="3.4" y="13.4" width="5.2" height="3.2" rx="1" fill="currentColor" stroke="none"/><rect x="9.4" y="7" width="5.2" height="3.2" rx="1" fill="currentColor" stroke="none"/><rect x="15.4" y="10.6" width="5.2" height="3.2" rx="1" fill="currentColor" stroke="none"/>',
+  metro: '<path d="M4.5 20.5h15"/><path d="m7.5 20.5 3-15h3l3 15"/><path d="m12 13.5 3.6-6.5"/><circle cx="12" cy="14.2" r="1.1" fill="currentColor" stroke="none"/>',
 };
 
 export function icon(name: IconName, size = 16): string {

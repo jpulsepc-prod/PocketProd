@@ -325,6 +325,18 @@ export default class PocketProdMasterMaximizerPlugin extends WebAudioModule {
       accent: ACCENT,
       variant: 'black',
       screws: true,
+      presetId: DESCRIPTOR.identifier,
+      presets: [
+        { name: 'Streaming Ready', values: { threshold: -8, ceiling: -1, character: 1, tp: 1 } },
+        { name: 'Club Loud', values: { threshold: -12, ceiling: -0.3, character: 0, tp: 1 } },
+        { name: 'Transparent', values: { threshold: -3, ceiling: -0.1, character: 1, tp: 1 } },
+        { name: 'Drum Bus', values: { threshold: -6, ceiling: -0.5, character: 0, tp: 0 } },
+        { name: 'Vinyl Warmth', values: { threshold: -5, ceiling: -0.8, character: 1, tp: 0 } },
+        { name: 'Trap Master', values: { threshold: -10, ceiling: -0.2, character: 0, tp: 1 } },
+        { name: 'CD Loud', values: { threshold: -9, ceiling: -0.1, character: 0, tp: 0 } },
+        { name: 'Podcast Safe', values: { threshold: -7, ceiling: -1.5, character: 1, tp: 1 } },
+        { name: 'EDM Festival', values: { threshold: -11, ceiling: -0.3, character: 0, tp: 1 } },
+      ],
     });
     const root = plate.root;
     const body = plate.body;
@@ -383,6 +395,9 @@ export default class PocketProdMasterMaximizerPlugin extends WebAudioModule {
       variant: 'key',
       columns: 2,
       ariaLabel: 'Limiter character',
+      node,
+      paramId: 'character',
+      defaultIndex: 1,
       onChange: (index) => {
         curChar = index;
         send('character', index);
@@ -394,6 +409,9 @@ export default class PocketProdMasterMaximizerPlugin extends WebAudioModule {
       variant: 'key',
       columns: 2,
       ariaLabel: 'Peak detection mode',
+      node,
+      paramId: 'tp',
+      defaultIndex: 1,
       onChange: (index) => {
         curTp = index;
         send('tp', index);

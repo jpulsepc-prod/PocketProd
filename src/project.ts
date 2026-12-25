@@ -9,6 +9,9 @@ import {
   TRACK_KINDS,
   TRACK_STYLES,
   uid,
+  type AutomationCurve,
+  type AutomationLane,
+  type AutomationPoint,
   type Clip,
   type DrumPadSetting,
   type DrumVoice,
@@ -24,6 +27,7 @@ import {
   type Track,
   type TrackKind,
 } from './types';
+import { normalizeAutomationTarget } from './audio/automation';
 
 export const DRAFT_KEY = 'riffbox:draft:v1';
 export const LIBRARY_KEY = 'riffbox:library:v1';
@@ -95,7 +99,7 @@ export const MIN_BARS = 1;
 export const MAX_BARS = 512;
 export const MAX_TRACKS = 64;
 export const PAD_COUNT = 16;
-export const PAD_COLORS = ['#A3E635', '#FB923C', '#F472B6', '#22D3EE', '#FF4D6A', '#8B5CF6', '#FBBF24', '#5CE1B9'];
+export const PAD_COLORS = ['#FF8800', '#4ADE80', '#FFC83D', '#7FD3FF', '#FF5A4A', '#FFB259', '#E6EAED', '#F59E0B'];
 
 /** 16 blank pad pitch/trim settings. */
 export function emptyPadSettings(): DrumPadSetting[] {
@@ -294,6 +298,31 @@ function normalizeTrack(kind: TrackKind, raw: Record<string, unknown>, bpm: numb
   };
   const rawInserts = Array.isArray(raw.inserts) ? raw.inserts : [];
   track.inserts = Array.from({ length: INSERT_SLOTS }, (_, index) => normalizeInsertSlot(rawInserts[index]));
+
+  if (Array.isArray(raw.automationLanes)) {
+    const lanes: AutomationLane[] = [];
+    const totalBeats = Math.max(1, bars) * BEATS_PER_BAR;
+    for (const item of raw.automationLanes) {
+      if (!isRecord(item) || lanes.length >= 16) continue;
+      const target = normalizeAutomationTarget(item.target);
+      if (!target) continue;
+      const points: AutomationPoint[] = [];
+      const rawPoints = Array.isArray(item.points) ? item.points : [];
+      for (const rawPoint of rawPoints) {
+        if (!isRecord(rawPoint) || points.length >= 256) continue;
+        const curve: AutomationCurve = rawPoint.curve === 'ease' || rawPoint.curve === 'step' ? rawPoint.curve : 'linear';
+        points.push({
+          id: cleanName(rawPoint.id, uid('apt'), 64),
+          beat: clampNumber(rawPoint.beat, 0, totalBeats, 0),
+          value: clampNumber(rawPoint.value, 0, 1, 0.5),
+          curve,
+        });
+      }
+      points.sort((a, b) => a.beat - b.beat);
+      lanes.push({ id: cleanName(item.id, uid('lane'), 64), target, bypassed: item.bypassed === true, points });
+    }
+    if (lanes.length > 0) track.automationLanes = lanes;
+  }
 
   const rawClips = Array.isArray(raw.clips) ? raw.clips : [];
   const clips: Clip[] = [];

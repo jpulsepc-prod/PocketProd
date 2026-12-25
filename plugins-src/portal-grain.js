@@ -326,6 +326,17 @@ export default class PocketProdPortalGrainPlugin extends WebAudioModule {
       accent: ACCENT,
       variant: 'obsidian',
       screws: true,
+      presetId: DESCRIPTOR.identifier,
+      presets: [
+        { name: 'Soft Cloud', values: { size: 160, density: 14, pitch: 0, reverse: 0.6, scatter: 0.9, feedback: 0.25, mix: 0.55 } },
+        { name: 'Shimmer Up', values: { size: 55, density: 38, pitch: 7, reverse: 0.2, scatter: 0.85, feedback: 0.4, mix: 0.7 } },
+        { name: 'Reverse Swell', values: { size: 220, density: 18, pitch: 0, reverse: 1, scatter: 0.75, feedback: 0.5, mix: 0.75 } },
+        { name: 'Glitch Stutter', values: { size: 24, density: 60, pitch: -5, reverse: 0.35, scatter: 0.45, feedback: 0.62, mix: 0.8 } },
+        { name: 'Deep Drift', values: { size: 300, density: 8, pitch: -12, reverse: 0.5, scatter: 1, feedback: 0.6, mix: 0.6 } },
+        { name: 'Granular Cloud', values: { size: 120, density: 26, pitch: 0, reverse: 0.45, scatter: 0.95, feedback: 0.42, mix: 0.65 } },
+        { name: 'Octave Up Wash', values: { size: 85, density: 32, pitch: 12, reverse: 0.3, scatter: 0.9, feedback: 0.5, mix: 0.6 } },
+        { name: 'Dark Grain', values: { size: 280, density: 10, pitch: -12, reverse: 0.75, scatter: 0.8, feedback: 0.7, mix: 0.7 } },
+      ],
     });
     const root = plate.root;
     const body = plate.body;

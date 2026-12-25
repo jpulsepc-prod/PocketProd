@@ -330,6 +330,16 @@ export default class PocketProdMultiSat4Plugin extends WebAudioModule {
       accent: ACCENT,
       variant: 'obsidian',
       screws: true,
+      presetId: DESCRIPTOR.identifier,
+      presets: [
+        { name: 'Gentle Glue', values: { d0: 0.12, d1: 0.12, d2: 0.1, d3: 0.08, y0: 0.45, y1: 0.45, y2: 0.4, y3: 0.4, l0: 0, l1: 0, l2: 0, l3: 0, s0: 0, s1: 0, s2: 0, s3: 0 } },
+        { name: 'Warm Console', values: { d0: 0.25, d1: 0.22, d2: 0.18, d3: 0.12, y0: 0.35, y1: 0.35, y2: 0.35, y3: 0.35, l0: 0.5, l1: 0, l2: 0, l3: 0, s0: 0, s1: 0, s2: 0, s3: 0 } },
+        { name: 'Tape & Tube', values: { d0: 0.3, d1: 0.28, d2: 0.24, d3: 0.15, y0: 0.3, y1: 0.3, y2: 0.3, y3: 0.3, s0: 0, s1: 1, s2: 1, s3: 0, l0: 1.5, l1: 0, l2: 0, l3: 1 } },
+        { name: 'Edgy Drums', values: { d0: 0.35, d1: 0.45, d2: 0.55, d3: 0.45, y0: 0.25, y1: 0.3, y2: 0.35, y3: 0.35, s0: 0, s1: 2, s2: 2, s3: 1, l0: 1, l1: 0, l2: 0.5, l3: 0.5 } },
+        { name: 'Destroyed', values: { d0: 0.7, d1: 0.75, d2: 0.8, d3: 0.85, y0: 0.15, y1: 0.15, y2: 0.2, y3: 0.2, s0: 3, s1: 3, s2: 3, s3: 3, l0: 2, l1: 0, l2: 0, l3: -1 } },
+        { name: '808 Distortion', values: { d0: 0.55, d1: 0.35, d2: 0.18, d3: 0.08, y0: 0.2, y1: 0.35, y2: 0.4, y3: 0.4, l0: 3, l1: 0, l2: -1, l3: 0, s0: 2, s1: 2, s2: 0, s3: 0 } },
+        { name: 'Parallel Crush', values: { d0: 0.45, d1: 0.75, d2: 0.8, d3: 0.65, y0: 0.1, y1: 0.12, y2: 0.18, y3: 0.25, l0: 1, l1: 0, l2: -2, l3: -3, s0: 1, s1: 2, s2: 3, s3: 3 } },
+      ],
     });
     const root = plate.root;
     const body = plate.body;
@@ -385,6 +395,9 @@ export default class PocketProdMultiSat4Plugin extends WebAudioModule {
         variant: 'key',
         columns: 2,
         ariaLabel: `Band ${i + 1} style`,
+        node,
+        paramId: 's' + i,
+        defaultIndex: Math.round(infos.get('s' + i)?.defaultValue ?? 0),
         onChange: (index) => send('s' + i, index),
       });
       card.appendChild(styleRow.el);

@@ -276,6 +276,17 @@ export default class PocketProd808DiabloPlugin extends WebAudioModule {
       accent: ACCENT,
       variant: 'black',
       screws: true,
+      presetId: DESCRIPTOR.identifier,
+      presets: [
+        { name: 'Trunk Rattle 808', values: { punch: 8, sustain: 8, clipMode: 1, sub: 0.9 } },
+        { name: 'Master Soft Clip', values: { punch: 3, sustain: 1.5, clipMode: 0, sub: 0.1 } },
+        { name: 'Club 808', values: { punch: 4, sustain: 6, clipMode: 1, sub: 0.55 } },
+        { name: 'Tight Punch', values: { punch: 9, sustain: -2, clipMode: 0, sub: 0.15 } },
+        { name: 'Diablo Mode', values: { punch: 13, sustain: 5, clipMode: 1, sub: 0.85 } },
+        { name: 'Soft Boom', values: { punch: 1, sustain: 9, clipMode: 0, sub: 0.7 } },
+        { name: 'Subtle Glue', values: { punch: 2, sustain: 1, clipMode: 0, sub: 0.1 } },
+        { name: 'Hard Knock', values: { punch: 11, sustain: -4, clipMode: 1, sub: 0.2 } },
+      ],
     });
     const root = plate.root;
     const body = plate.body;
@@ -284,11 +295,11 @@ export default class PocketProd808DiabloPlugin extends WebAudioModule {
 
     ensureGuiStyles(
       'pp-808-style',
-      `.pp-808-readout{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 8px;min-width:0;padding:6px 9px;border-radius:9px;border:1px solid rgba(244,63,94,0.24);background:rgba(0,0,0,0.34);font-family:"JetBrains Mono",ui-monospace,monospace;}
-.pp-808-main{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:9.5px;font-weight:700;color:#ffe4e6;}
-.pp-808-tag{flex:none;white-space:nowrap;font-size:8.5px;font-weight:700;color:#fb7185;}
-.pp-808-canvas{display:block;width:100%;height:auto;border-radius:13px;border:1px solid rgba(244,63,94,0.26);background:#0b0507;box-shadow:inset 0 1px 0 rgba(255,255,255,0.08), 0 8px 20px rgba(0,0,0,0.44);}
-.pp-808-mascot{display:block;width:100%;height:auto;border-radius:13px;border:1px solid rgba(244,63,94,0.32);background:#12060a;box-shadow:inset 0 1px 0 rgba(255,255,255,0.09), 0 8px 22px rgba(0,0,0,0.48);}`,
+      `.pp-808-readout{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 8px;min-width:0;padding:6px 9px;border-radius:3px;border:1px solid #111315;background:#15181A;box-shadow:inset 0 1px 2px rgba(0,0,0,0.6);font-family:"JetBrains Mono",ui-monospace,monospace;}
+.pp-808-main{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:9.5px;font-weight:700;color:#FFB259;}
+.pp-808-tag{flex:none;white-space:nowrap;font-size:8.5px;font-weight:700;color:#4ADE80;}
+.pp-808-canvas{display:block;width:100%;height:auto;border-radius:3px;border:1px solid #111315;background:#0B0D0E;box-shadow:inset 0 2px 7px rgba(0,0,0,0.8), 0 1px 0 rgba(255,255,255,0.05);}
+.pp-808-mascot{display:block;width:100%;height:auto;border-radius:3px;border:1px solid #111315;background:#0B0D0E;box-shadow:inset 0 2px 7px rgba(0,0,0,0.8), 0 1px 0 rgba(255,255,255,0.05);}`,
     );
 
     const readout = document.createElement('div');
@@ -321,6 +332,9 @@ export default class PocketProd808DiabloPlugin extends WebAudioModule {
       variant: 'push',
       columns: 2,
       ariaLabel: '808 clipper mode',
+      node,
+      paramId: 'clipMode',
+      defaultIndex: Math.round(infos.get('clipMode')?.defaultValue ?? 0),
       onChange: (index) => {
         curClip = index;
         send('clipMode', index);
@@ -395,9 +409,9 @@ export default class PocketProd808DiabloPlugin extends WebAudioModule {
       const cx = w * 0.5;
       mctx.clearRect(0, 0, w, h);
       const bg = mctx.createRadialGradient(cx, h * 0.52, 12, cx, h * 0.52, w * 0.6);
-      bg.addColorStop(0, `rgba(120,18,28,${0.5 + clipIntensity * 0.25})`);
-      bg.addColorStop(0.52, '#12060a');
-      bg.addColorStop(1, '#070305');
+      bg.addColorStop(0, `rgba(150,36,24,${0.42 + clipIntensity * 0.25})`);
+      bg.addColorStop(0.52, '#151012');
+      bg.addColorStop(1, '#0B0D0E');
       mctx.fillStyle = bg;
       mctx.fillRect(0, 0, w, h);
 
@@ -604,10 +618,10 @@ export default class PocketProd808DiabloPlugin extends WebAudioModule {
       mctx.font = '700 9px "JetBrains Mono", ui-monospace, monospace';
       mctx.textBaseline = 'top';
       mctx.textAlign = 'left';
-      mctx.fillStyle = '#fda4af';
+      mctx.fillStyle = '#FFB259';
       mctx.fillText('808 DIABLO · SUB DEMON', 12, 9);
       mctx.textAlign = 'right';
-      mctx.fillStyle = curClip === 1 ? '#ff6b6b' : '#fdba74';
+      mctx.fillStyle = curClip === 1 ? '#FF8800' : '#4ADE80';
       mctx.fillText(`${curClip === 1 ? 'HARD CLIP' : 'SOFT CLIP'} · FIRE ${Math.round(fireBoost * 100)}%`, w - 12, 9);
     };
 
@@ -645,9 +659,9 @@ export default class PocketProd808DiabloPlugin extends WebAudioModule {
       ctx.clearRect(0, 0, w, h);
 
       const bg = ctx.createLinearGradient(0, 0, 0, h);
-      bg.addColorStop(0, '#1d0a10');
-      bg.addColorStop(0.55, '#0b0507');
-      bg.addColorStop(1, '#15080c');
+      bg.addColorStop(0, '#171A1D');
+      bg.addColorStop(0.55, '#0B0D0E');
+      bg.addColorStop(1, '#121517');
       ctx.fillStyle = bg;
       ctx.fillRect(0, 0, w, h);
 
@@ -674,9 +688,9 @@ export default class PocketProd808DiabloPlugin extends WebAudioModule {
       };
 
       // Wave plot backdrop.
-      ctx.fillStyle = 'rgba(255,255,255,0.022)';
+      ctx.fillStyle = 'rgba(255,255,255,0.018)';
       ctx.fillRect(waveX, padT, waveW, waveH);
-      ctx.strokeStyle = 'rgba(244,63,94,0.12)';
+      ctx.strokeStyle = 'rgba(255,136,0,0.12)';
       ctx.lineWidth = 1;
       for (let i = 0; i <= 4; i++) {
         const x = waveX + (waveW * i) / 4;
@@ -692,9 +706,9 @@ export default class PocketProd808DiabloPlugin extends WebAudioModule {
       ctx.stroke();
 
       // Transfer plot backdrop.
-      ctx.fillStyle = 'rgba(255,255,255,0.022)';
+      ctx.fillStyle = 'rgba(255,255,255,0.018)';
       ctx.fillRect(trX, padT, trW, trH);
-      ctx.strokeStyle = 'rgba(244,63,94,0.1)';
+      ctx.strokeStyle = 'rgba(255,136,0,0.1)';
       for (let i = 0; i <= 2; i++) {
         const x = trX + (trW * i) / 2;
         ctx.beginPath();
@@ -719,9 +733,9 @@ export default class PocketProd808DiabloPlugin extends WebAudioModule {
 
       // Glowing red clip ceilings.
       ctx.save();
-      ctx.strokeStyle = '#ef4444';
+      ctx.strokeStyle = '#FF4D3D';
       ctx.lineWidth = 2;
-      ctx.shadowColor = 'rgba(239,68,68,0.95)';
+      ctx.shadowColor = 'rgba(255,77,61,0.9)';
       ctx.shadowBlur = 12;
       for (const sign of [1, -1]) {
         ctx.beginPath();
@@ -735,7 +749,7 @@ export default class PocketProd808DiabloPlugin extends WebAudioModule {
       }
       ctx.restore();
       ctx.font = '700 7px "JetBrains Mono", ui-monospace, monospace';
-      ctx.fillStyle = '#fca5a5';
+      ctx.fillStyle = '#FFB259';
       ctx.textAlign = 'right';
       ctx.textBaseline = 'bottom';
       ctx.fillText('CLIP CEILING', waveX + waveW - 4, mapWaveY(C) - 2);
@@ -761,7 +775,7 @@ export default class PocketProd808DiabloPlugin extends WebAudioModule {
         if (i === 0) ctx.moveTo(xs[i], y);
         else ctx.lineTo(xs[i], y);
       }
-      ctx.strokeStyle = 'rgba(251,113,133,0.26)';
+      ctx.strokeStyle = 'rgba(255,136,0,0.26)';
       ctx.lineWidth = 1.2;
       ctx.stroke();
 
@@ -772,19 +786,19 @@ export default class PocketProd808DiabloPlugin extends WebAudioModule {
         else ctx.lineTo(xs[i], y);
       }
       ctx.save();
-      ctx.shadowColor = 'rgba(244,63,94,0.75)';
+      ctx.shadowColor = 'rgba(255,136,0,0.8)';
       ctx.shadowBlur = 7;
-      ctx.strokeStyle = '#fda4af';
+      ctx.strokeStyle = '#FFB259';
       ctx.lineWidth = 2.1;
       ctx.lineJoin = 'round';
       ctx.stroke();
       ctx.restore();
 
       ctx.save();
-      ctx.strokeStyle = '#ff3b4e';
+      ctx.strokeStyle = '#FF4D3D';
       ctx.lineWidth = 2.7;
       ctx.lineCap = 'round';
-      ctx.shadowColor = 'rgba(239,68,68,0.9)';
+      ctx.shadowColor = 'rgba(255,77,61,0.9)';
       ctx.shadowBlur = 9;
       for (let i = 1; i <= samples; i++) {
         if (Math.abs(outs[i - 1]) >= C * 0.955 || Math.abs(outs[i]) >= C * 0.955) {
@@ -812,9 +826,9 @@ export default class PocketProd808DiabloPlugin extends WebAudioModule {
         else ctx.lineTo(mapTrX(x), mapTrY(y));
       }
       ctx.save();
-      ctx.shadowColor = 'rgba(244,63,94,0.8)';
+      ctx.shadowColor = curClip === 0 ? 'rgba(74,222,128,0.55)' : 'rgba(255,136,0,0.8)';
       ctx.shadowBlur = 8;
-      ctx.strokeStyle = curClip === 0 ? '#fda4af' : '#ff4d5e';
+      ctx.strokeStyle = curClip === 0 ? '#4ADE80' : '#FF8800';
       ctx.lineWidth = 2.2;
       ctx.lineJoin = 'round';
       ctx.stroke();
@@ -828,7 +842,7 @@ export default class PocketProd808DiabloPlugin extends WebAudioModule {
         ctx.font = '700 7px "JetBrains Mono", ui-monospace, monospace';
         ctx.textAlign = 'left';
         ctx.textBaseline = 'middle';
-        ctx.fillStyle = 'rgba(255,228,230,0.8)';
+        ctx.fillStyle = '#9AA5AE';
         ctx.fillText(label, waveX, y + 3);
         const bx = waveX + 52;
         const bw = barW - 52;
@@ -841,25 +855,25 @@ export default class PocketProd808DiabloPlugin extends WebAudioModule {
         ctx.fillRect(bx, y, bw * clamp01(value), 6);
         ctx.restore();
       };
-      drawBar('FAST', shownFast, '#fb7185', barY);
-      drawBar('SLOW', shownSlow, '#f97316', barY + 12);
-      drawBar('TRANS', shownTrans, '#ef4444', barY + 24);
+      drawBar('FAST', shownFast, '#FF8800', barY);
+      drawBar('SLOW', shownSlow, '#4ADE80', barY + 12);
+      drawBar('TRANS', shownTrans, '#FF4D3D', barY + 24);
 
       // Labels.
       ctx.font = '700 8.5px "JetBrains Mono", ui-monospace, monospace';
       ctx.textAlign = 'left';
       ctx.textBaseline = 'top';
-      ctx.fillStyle = '#fda4af';
+      ctx.fillStyle = '#FFB259';
       ctx.fillText('TRANSIENT WAVEFORM · 808', waveX, 8);
       ctx.textAlign = 'right';
-      ctx.fillStyle = '#fca5a5';
+      ctx.fillStyle = '#9AA5AE';
       ctx.fillText(curClip === 0 ? 'SOFT CURVE' : 'HARD CURVE', trX + trW, 8);
       ctx.textAlign = 'center';
       ctx.textBaseline = 'bottom';
-      ctx.fillStyle = 'rgba(252,165,165,0.7)';
+      ctx.fillStyle = 'rgba(154,165,174,0.8)';
       ctx.fillText('OUT', trX + trW / 2, h - 6);
       ctx.textAlign = 'left';
-      ctx.fillStyle = 'rgba(255,228,230,0.66)';
+      ctx.fillStyle = '#A7B0B8';
       ctx.fillText(`PUNCH ${punch >= 0 ? '+' : ''}${punch.toFixed(1)} · SUSTAIN ${sustain >= 0 ? '+' : ''}${sustain.toFixed(1)}`, waveX, h - 4);
 
       raf = requestAnimationFrame(draw);

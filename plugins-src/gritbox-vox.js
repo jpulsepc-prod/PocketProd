@@ -407,6 +407,17 @@ export default class PocketProdGritboxVoxPlugin extends WebAudioModule {
       accent: ACCENT,
       variant: 'console',
       screws: true,
+      presetId: DESCRIPTOR.identifier,
+      presets: [
+        { name: 'Telephone Radio Vox', values: { drive: 0.6, tone: 1400, crunch: 0.55, crush: 1, slapback: 0.12, mix: 1 } },
+        { name: 'Distorted Rage Ad-Lib', values: { drive: 0.95, tone: 800, crunch: 0.9, crush: 1, slapback: 0.3, mix: 1 } },
+        { name: 'Natural Emo Rap', values: { drive: 0.22, tone: 2600, crunch: 0.18, crush: 0, slapback: 0.1, mix: 0.8 } },
+        { name: 'Clean Pop Polish', values: { drive: 0.15, tone: 3200, crunch: 0.1, crush: 0, slapback: 0.06, mix: 0.75 } },
+        { name: 'Lo-Fi Emo Rap', values: { drive: 0.5, tone: 1100, crunch: 0.45, crush: 1, slapback: 0.45, mix: 0.95 } },
+        { name: 'Cassette Demo Vox', values: { drive: 0.38, tone: 1800, crunch: 0.32, crush: 0, slapback: 0.22, mix: 0.9 } },
+        { name: '808 Speaker Grime', values: { drive: 0.72, tone: 650, crunch: 0.72, crush: 1, slapback: 0.28, mix: 1 } },
+        { name: 'Broken Radio', values: { drive: 0.55, tone: 450, crunch: 0.6, crush: 1, slapback: 0.1, mix: 1 } },
+      ],
     });
     const root = plate.root;
     const body = plate.body;
@@ -514,6 +525,9 @@ export default class PocketProdGritboxVoxPlugin extends WebAudioModule {
     const crushSwitch = createSwitch('Crush', ['Off', 'On'], crushOn ? 1 : 0, {
       accent: ACCENT,
       ariaLabel: 'Crush toggle',
+      node,
+      paramId: 'crush',
+      defaultIndex: 0,
       onChange: (index) => {
         crushOn = index === 1;
         paintCrush();

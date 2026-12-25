@@ -1,13 +1,16 @@
 {
+  "id": "/",
   "name": "PocketProd. — Pocket Studio",
   "short_name": "PocketProd.",
   "description": "A pocket-sized 4-track browser studio with beats, synths, mic takes and a sound library.",
+  "lang": "en",
+  "dir": "ltr",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#0B0D10",
-  "theme_color": "#0B0D10",
+  "background_color": "#1A0B2E",
+  "theme_color": "#2B1150",
   "icons": [
     {
       "src": "/icon-192.png",

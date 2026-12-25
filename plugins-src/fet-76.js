@@ -244,6 +244,17 @@ export default class PocketProdFet76Plugin extends WebAudioModule {
       tagline: 'Black anodized studio limiter with classic ratio push-buttons, needle VU meter and segmented LED meters.',
       variant: 'black',
       accent: ACCENT,
+      presetId: DESCRIPTOR.identifier,
+      presets: [
+        { name: 'Smooth Lead Vocal', values: { input: 10, output: -1, attack: 220, release: 320, ratio: 0 } },
+        { name: 'Aggressive Rap Smash', values: { input: 26, output: -6, attack: 20, release: 80, ratio: 3 } },
+        { name: 'All-Buttons Room Crush', values: { input: 24, output: -6, attack: 40, release: 100, ratio: 4 } },
+        { name: '808 Glue', values: { input: 8, output: 0, attack: 300, release: 400, ratio: 0 } },
+        { name: 'Drum Smash', values: { input: 22, output: -4, attack: 20, release: 80, ratio: 4 } },
+        { name: 'Bass Control', values: { input: 12, output: -1, attack: 400, release: 350, ratio: 0 } },
+        { name: 'Peak Limit', values: { input: 28, output: -7, attack: 20, release: 50, ratio: 3 } },
+        { name: 'Vocal Level', values: { input: 14, output: -2, attack: 120, release: 250, ratio: 1 } },
+      ],
     });
     const root = face.root;
     root.style.minWidth = '0';
@@ -289,6 +300,9 @@ export default class PocketProdFet76Plugin extends WebAudioModule {
       variant: 'push',
       accent: ACCENT,
       ariaLabel: 'Compression ratio',
+      node,
+      paramId: 'ratio',
+      defaultIndex: 0,
       onChange: (index) => {
         curRatio = index;
         send('ratio', index);

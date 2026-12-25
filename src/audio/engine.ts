@@ -1,7 +1,8 @@
-import { INSERT_SLOTS, STEP_BEATS, STEPS_PER_BAR, type DrumVoice, type InsertSlot, type MicAudio, type Project, type SynthKind, type Track } from '../types';
-import { clamp, isTrackAudible } from '../project';
+import { INSERT_SLOTS, STEP_BEATS, STEPS_PER_BAR, type AutomationLane, type DrumVoice, type InsertSlot, type MicAudio, type Project, type SynthKind, type Track } from '../types';
+import { clamp, gainForVolume, isTrackAudible } from '../project';
+import { automationLaneValueAt, parseAutomationTarget } from './automation';
 import { applyMix, buildMixGraph, setInsertChain, type MixGraph } from './graph';
-import { stepEventsForAudibleTracks } from './sequencer';
+import { activeAutomationBindings, stepEventsForAudibleTracks } from './sequencer';
 import { createNoiseBuffer, triggerDrum, triggerNote } from './synth';
 import { createVoiceNode } from './voice-worklet';
 import { describeWamError, instantiateWam, type WamRuntime } from './wam';
@@ -12,6 +13,37 @@ import {
   type WamParamValueMap,
 } from './wam-params';
 import { createBufferFromMic } from './wav';
+
+/**
+ * Decodes encoded audio with the callback form of decodeAudioData, which works in every Safari
+ * version, including iOS Safari. iOS may hand back audio/mp4 (AAC) from MediaRecorder; WebKit
+ * decodes that format natively. A fresh copy is passed because Safari can detach the buffer.
+ */
+export function decodeAudioDataCompat(ctx: BaseAudioContext, data: ArrayBuffer): Promise<AudioBuffer> {
+  return new Promise<AudioBuffer>((resolve, reject) => {
+    let settled = false;
+    const ok = (buffer: AudioBuffer): void => {
+      if (settled) return;
+      settled = true;
+      resolve(buffer);
+    };
+    const fail = (err?: unknown): void => {
+      if (settled) return;
+      settled = true;
+      reject(err instanceof Error ? err : new Error('Could not decode this audio file.'));
+    };
+    try {
+      const maybe = ctx.decodeAudioData(data.slice(0), ok, fail) as unknown as Promise<AudioBuffer> | undefined;
+      if (maybe && typeof maybe.then === 'function') maybe.then(ok, fail);
+    } catch {
+      try {
+        ctx.decodeAudioData(data.slice(0), ok, fail);
+      } catch (retryErr) {
+        fail(retryErr);
+      }
+    }
+  });
+}
 
 const LOOKAHEAD_SECONDS = 0.14;
 const TIMER_MS = 25;
@@ -66,6 +98,7 @@ export class AudioEngine {
   private slotGeneration = new Map<string, number>();
   private failedSlots = new Map<string, string>();
   private automationHorizon = 0;
+  private laneHorizon = 0;
 
   // AudioWorklet voice engines per synth/drum track. When empty, synthesis falls back to Web Audio nodes.
   private voiceNodes = new Map<string, AudioWorkletNode>();
@@ -310,7 +343,7 @@ export class AudioEngine {
   /** Decodes and auditions an encoded audio file (.wav, .mp3, .ogg). */
   async previewEncoded(data: ArrayBuffer, onEnded?: () => void): Promise<number> {
     const ctx = await this.ensureAudio();
-    const buffer = await ctx.decodeAudioData(data.slice(0));
+    const buffer = await decodeAudioDataCompat(ctx, data);
     return this.playPreviewBuffer(ctx, buffer, onEnded);
   }
 
@@ -570,7 +603,8 @@ export class AudioEngine {
     if (!this.ctx || !this.graph) return;
     if (previousIds !== nextIds) this.rebuildGraph();
     else {
-      applyMix(this.ctx, project, this.graph);
+      // While lanes run, the transport loop owns the fader and pan values.
+      if (!this.running) applyMix(this.ctx, project, this.graph);
       void this.syncInstruments().catch(() => undefined);
     }
   }
@@ -615,6 +649,11 @@ export class AudioEngine {
     this.resetInstruments(this.ctx?.currentTime ?? 0);
     this.nextStepTime = Number.POSITIVE_INFINITY;
     this.restoreAutomationCenters();
+    this.laneHorizon = 0;
+    if (this.ctx && this.graph) {
+      this.cancelLaneMix(this.ctx.currentTime);
+      applyMix(this.ctx, this.project, this.graph);
+    }
   }
 
   seek(beat: number): void {
@@ -805,6 +844,7 @@ export class AudioEngine {
     this.pendingLoads.clear();
     this.failedSlots.clear();
     this.automationHorizon = this.ctx?.currentTime ?? 0;
+    this.laneHorizon = this.ctx?.currentTime ?? 0;
   }
 
   /** Sends one host parameter change to a loaded plugin. */
@@ -904,6 +944,7 @@ export class AudioEngine {
     for (const track of this.project.tracks) {
       const list = this.liveInserts.get(track.id);
       if (!list) continue;
+      const laneTargets = this.laneTargetsFor(track);
       for (let i = 0; i < INSERT_SLOTS; i++) {
         const live = list[i];
         const slot = track.inserts?.[i] ?? null;
@@ -913,6 +954,7 @@ export class AudioEngine {
           const binding = slot.automation[paramId];
           const spec = live.specById.get(paramId);
           if (!binding || !spec) continue;
+          if (laneTargets.has(`insert:${i}:${paramId}`)) continue;
           jobs.push({
             runtime: live.runtime,
             spec,
@@ -947,19 +989,195 @@ export class AudioEngine {
     for (const track of this.project.tracks) {
       const list = this.liveInserts.get(track.id);
       if (!list) continue;
+      const laneTargets = this.laneTargetsFor(track);
       for (let i = 0; i < INSERT_SLOTS; i++) {
         const live = list[i];
         const slot = track.inserts?.[i] ?? null;
-        if (!live || !slot || live.source !== slot.source || !slot.automation) continue;
+        if (!live || !slot || live.source !== slot.source) continue;
+        const paramIds = new Set<string>(Object.keys(slot.automation ?? {}));
+        for (const target of laneTargets) {
+          const parsed = parseAutomationTarget(target);
+          if (parsed && parsed.kind === 'insert' && parsed.slotIndex === i) paramIds.add(parsed.paramId);
+        }
+        if (paramIds.size === 0) continue;
         live.runtime.clearEvents();
         const values: WamParamValueMap = {};
-        for (const paramId of Object.keys(slot.automation)) {
+        for (const paramId of paramIds) {
           const spec = live.specById.get(paramId);
           if (spec) values[paramId] = slot.params?.[paramId] ?? spec.defaultValue;
         }
         if (Object.keys(values).length > 0) void live.runtime.setParams(values).catch(() => undefined);
       }
     }
+  }
+
+  /** Insert parameters controlled by active automation lanes on one track. */
+  private laneTargetsFor(track: Track): Set<string> {
+    const targets = new Set<string>();
+    for (const lane of track.automationLanes ?? []) {
+      if (lane.bypassed || lane.points.length === 0) continue;
+      const parsed = parseAutomationTarget(lane.target);
+      if (parsed && parsed.kind === 'insert') targets.add(lane.target);
+    }
+    return targets;
+  }
+
+  /** Cancels queued fader and pan ramps so lane automation never fights manual mix changes. */
+  private cancelLaneMix(time: number): void {
+    const graph = this.graph;
+    if (!graph) return;
+    for (const track of this.project.tracks) {
+      try {
+        graph.faders.get(track.id)?.gain.cancelScheduledValues(time);
+      } catch {
+        // The parameter was already released.
+      }
+      try {
+        graph.panners.get(track.id)?.pan.cancelScheduledValues(time);
+      } catch {
+        // The parameter was already released.
+      }
+    }
+  }
+
+  /** Applies lane automation (volume, pan, plugin knobs) inside the playback lookahead window. */
+  private scheduleLaneAutomation(now: number, horizon: number): void {
+    const graph = this.graph;
+    if (!this.ctx || !graph) return;
+    interface MixJob {
+      trackId: string;
+      kind: 'volume' | 'pan';
+      lane: AutomationLane;
+      track: Track;
+    }
+    interface InsertJob {
+      trackId: string;
+      slotIndex: number;
+      paramId: string;
+      lane: AutomationLane;
+      live: LiveInsert;
+    }
+    const mixJobs: MixJob[] = [];
+    const insertJobs: InsertJob[] = [];
+    // The sequencer evaluates the active automation lanes for every scheduler tick.
+    for (const binding of activeAutomationBindings(this.project)) {
+      const track = this.project.tracks.find((item) => item.id === binding.trackId);
+      if (!track) continue;
+      if (binding.kind === 'volume' || binding.kind === 'pan') {
+        mixJobs.push({ trackId: track.id, kind: binding.kind, lane: binding.lane, track });
+        continue;
+      }
+      const live = this.getInsert(track.id, binding.slotIndex);
+      const slot = track.inserts?.[binding.slotIndex] ?? null;
+      if (!live || !slot || slot.bypassed || live.source !== slot.source) continue;
+      if (!live.specById.has(binding.paramId)) continue;
+      insertJobs.push({ trackId: track.id, slotIndex: binding.slotIndex, paramId: binding.paramId, lane: binding.lane, live });
+    }
+    if (mixJobs.length === 0 && insertJobs.length === 0) {
+      this.laneHorizon = Math.max(this.laneHorizon, now);
+      return;
+    }
+    const total = this.totalBeats;
+    const audibleCache = new Map<string, boolean>();
+    const audibleFor = (track: Track): boolean => {
+      let value = audibleCache.get(track.id);
+      if (value === undefined) {
+        value = isTrackAudible(this.project, track.id);
+        audibleCache.set(track.id, value);
+      }
+      return value;
+    };
+    const laneValueAt = (time: number, lane: AutomationLane): number | null => {
+      const rawBeat = this.anchorBeat + ((time - this.anchorCtxTime) * this.bpmAtAnchor) / 60;
+      if (!this.loop && rawBeat > total) return null;
+      const beat = this.loop ? this.wrap(rawBeat) : Math.max(0, rawBeat);
+      return automationLaneValueAt(lane, beat);
+    };
+    let time = Math.max(now, this.laneHorizon);
+    const freshWindow = time <= now + 0.0005;
+    let tick = 0;
+    let guard = 0;
+    while (time < horizon && guard < 80) {
+      const next = Math.min(horizon, time + AUTOMATION_INTERVAL);
+      for (const job of mixJobs) {
+        const value = laneValueAt(next, job.lane);
+        if (value === null) continue;
+        if (job.kind === 'volume') {
+          const fader = graph.faders.get(job.trackId);
+          if (!fader) continue;
+          const gain = audibleFor(job.track) ? gainForVolume(value) : 0;
+          if (freshWindow && tick === 0) fader.gain.setValueAtTime(gain, time);
+          else fader.gain.linearRampToValueAtTime(gain, next);
+        } else {
+          const panner = graph.panners.get(job.trackId);
+          if (!panner) continue;
+          const pan = clamp(value * 2 - 1, -1, 1);
+          if (freshWindow && tick === 0) panner.pan.setValueAtTime(pan, time);
+          else panner.pan.linearRampToValueAtTime(pan, next);
+        }
+      }
+      for (const job of insertJobs) {
+        const spec = job.live.specById.get(job.paramId);
+        if (!spec) continue;
+        const value = laneValueAt(next, job.lane);
+        if (value === null) continue;
+        const actual = paramDenormalize(spec, value);
+        // WAM 2.0 plugins get scheduled automation events; fallback plugins get setParameterValues.
+        if (job.live.runtime.canAutomate) job.live.runtime.automate(job.paramId, actual, next);
+        else if (tick % 4 === 0) job.live.runtime.automate(job.paramId, actual, next);
+      }
+      time = next;
+      tick++;
+      guard++;
+    }
+    this.laneHorizon = time;
+  }
+
+  /** Re-applies base values and lane values at a beat while stopped (used after undo/redo). */
+  refreshAutomationPreview(beat: number): void {
+    if (this.running || !this.ctx || !this.graph) return;
+    this.restoreAutomationCenters();
+    applyMix(this.ctx, this.project, this.graph);
+    for (const track of this.project.tracks) {
+      for (const lane of track.automationLanes ?? []) {
+        if (lane.bypassed || lane.points.length === 0) continue;
+        this.previewAutomationLane(track.id, lane, beat);
+      }
+    }
+  }
+
+  /** Applies one lane value at a beat while stopped so edits are audible at the playhead. */
+  previewAutomationLane(trackId: string, lane: AutomationLane, beat: number): void {
+    if (this.running || !this.ctx || !this.graph) return;
+    const track = this.project.tracks.find((item) => item.id === trackId);
+    if (!track) return;
+    const parsed = parseAutomationTarget(lane.target);
+    if (!parsed) return;
+    const now = this.ctx.currentTime;
+    const value = automationLaneValueAt(lane, beat);
+    if (parsed.kind === 'volume' || parsed.kind === 'pan') {
+      const audible = isTrackAudible(this.project, trackId);
+      if (parsed.kind === 'volume') {
+        const fader = this.graph.faders.get(trackId);
+        if (!fader) return;
+        fader.gain.cancelScheduledValues(now);
+        fader.gain.setTargetAtTime(audible ? gainForVolume(value ?? track.volume) : 0, now, 0.012);
+      } else {
+        const panner = this.graph.panners.get(trackId);
+        if (!panner) return;
+        panner.pan.cancelScheduledValues(now);
+        const pan = value === null ? track.pan : value * 2 - 1;
+        panner.pan.setTargetAtTime(clamp(pan, -1, 1), now, 0.012);
+      }
+      return;
+    }
+    const live = this.getInsert(trackId, parsed.slotIndex);
+    const slot = track.inserts?.[parsed.slotIndex] ?? null;
+    const spec = live?.specById.get(parsed.paramId);
+    if (!live || !slot || !spec) return;
+    const base = slot.params?.[parsed.paramId] ?? spec.defaultValue;
+    const actual = value === null ? base : paramDenormalize(spec, value);
+    void live.runtime.setParam(parsed.paramId, actual).catch(() => undefined);
   }
 
   /* ---------------------------------------------------------------- */
@@ -973,6 +1191,8 @@ export class AudioEngine {
     this.bpmAtAnchor = this.project.bpm;
     this.stepDur = 60 / this.bpmAtAnchor / 4;
     this.automationHorizon = ctxTime;
+    this.laneHorizon = ctxTime;
+    this.cancelLaneMix(ctxTime);
     this.killSession();
     // Cut sounding voices and drop stale scheduled voices at the new start time.
     this.controlVoices({ type: 'flush' }, ctxTime);
@@ -1023,6 +1243,7 @@ export class AudioEngine {
       }
     }
     this.scheduleAutomation(now, horizon);
+    this.scheduleLaneAutomation(now, horizon);
   };
 
   private scheduleStep(absStep: number, time: number): void {

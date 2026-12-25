@@ -315,6 +315,18 @@ export default class PocketProdStereoScopeImagerPlugin extends WebAudioModule {
       accent: ACCENT,
       variant: 'black',
       screws: true,
+      presetId: DESCRIPTOR.identifier,
+      presets: [
+        { name: 'Natural Stereo', values: { width: 1, stereoize: 0.2, output: 0 } },
+        { name: 'Wide Master', values: { width: 1.4, stereoize: 0.35, output: -0.5 } },
+        { name: 'Mono Check', values: { width: 0, stereoize: 0, output: 0 } },
+        { name: 'Ultra Wide', values: { width: 1.75, stereoize: 0.55, output: -1 } },
+        { name: 'Club Safe', values: { width: 1.2, stereoize: 0.15, output: 0.5 } },
+        { name: 'Vocal Width', values: { width: 1.3, stereoize: 0.3, output: 0 } },
+        { name: 'Bass Mono', values: { width: 0.85, stereoize: 0.05, output: 0 } },
+        { name: 'Podcast Focus', values: { width: 0.55, stereoize: 0, output: 0 } },
+        { name: 'Airy Synth Width', values: { width: 1.6, stereoize: 0.45, output: -0.4 } },
+      ],
     });
     const root = plate.root;
     const body = plate.body;

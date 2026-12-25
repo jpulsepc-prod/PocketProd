@@ -283,6 +283,16 @@ export default class PocketProdWarmthIvPlugin extends WebAudioModule {
       accent: ACCENT,
       variant: 'console',
       screws: true,
+      presetId: DESCRIPTOR.identifier,
+      presets: [
+        { name: 'American Console', values: { drive: 0.4, asym: 0.45, response: 0.5, trim: 0 } },
+        { name: 'British Console', values: { drive: 0.52, asym: 0.34, response: 0.4, trim: -1 } },
+        { name: 'Discrete Preamp', values: { drive: 0.34, asym: 0.52, response: 0.58, trim: 0 } },
+        { name: 'Triode Tube', values: { drive: 0.58, asym: 0.68, response: 0.64, trim: -1.5 } },
+        { name: 'Pentode Tube', values: { drive: 0.7, asym: 0.56, response: 0.74, trim: -2.5 } },
+        { name: 'Tube Warmth', values: { drive: 0.48, asym: 0.72, response: 0.6, trim: -0.8 } },
+        { name: 'Master Glue', values: { drive: 0.3, asym: 0.4, response: 0.45, trim: 0.5 } },
+      ],
     });
     const root = plate.root;
     const body = plate.body;

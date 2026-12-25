@@ -29,11 +29,11 @@ export function insertSlotsMarkup(track: Track): string {
       ? `${slot.bypassed ? 'Enable' : 'Bypass'} ${slot.name} in insert ${num}`
       : `Insert ${num} bypass unavailable`;
     return `<div class="insert-slot ${slot ? 'has-plugin' : 'is-empty'} ${slot?.bypassed ? 'is-bypassed' : ''}" data-slot="${index}">
-      <button type="button" class="${classes}" data-action="insert" data-slot="${index}" aria-label="${escapeHtml(label)}" title="${escapeHtml(label)}"><span class="insert-num">${num}</span><span class="insert-name">${slot ? escapeHtml(slot.name) : '+ Empty'}</span></button>
+      <button type="button" class="${classes}" data-action="insert" data-slot="${index}" aria-label="${escapeHtml(label)}" title="${escapeHtml(label)}"><span class="insert-num">${num}</span><span class="insert-name">${slot ? escapeHtml(slot.name) : '+'}</span></button>
       <button type="button" class="insert-bypass ${slot?.bypassed ? 'is-on' : ''}" data-action="insert-bypass" data-slot="${index}" aria-pressed="${slot ? slot.bypassed : false}" aria-label="${escapeHtml(bypassLabel)}" title="${escapeHtml(bypassLabel)}" ${slot ? '' : 'disabled'}>${icon('power', 12)}</button>
     </div>`;
   }).join('');
-  return `<div class="inserts" role="group" aria-label="${escapeHtml(track.name)} insert slots, ${INSERT_SLOTS} slots">${rows}</div>`;
+  return `<div class="inserts" id="inserts-${escapeHtml(track.id)}" role="group" aria-label="${escapeHtml(track.name)} insert slots, ${INSERT_SLOTS} slots">${rows}</div>`;
 }
 
 /* ------------------------------------------------------------------ */
@@ -319,14 +319,17 @@ export interface FxLoadedOptions {
   loading: boolean;
   error: string | null;
   removeArmed: boolean;
+  autoWrite?: boolean;
 }
 
 export function fxLoadedMarkup(options: FxLoadedOptions): string {
   const { track, slotIndex, slot, specs, values, loading, error, removeArmed } = options;
+  const autoWrite = options.autoWrite === true;
   const extra = `<span class="fx-plugin" title="${escapeHtml(slot.name)}">${escapeHtml(slot.name)}</span>
     <span class="fx-badge" ${slot.bypassed ? '' : 'hidden'}>Bypassed</span>`;
   const headButtons = `
     ${error ? '<button type="button" class="fx-mini-btn" data-fx="retry" title="Try loading the plugin again">Retry</button>' : ''}
+    <button type="button" class="fx-mini-btn fx-write-btn ${autoWrite ? 'is-on' : ''}" data-fx="auto-write" aria-pressed="${autoWrite}" title="Auto Write: record plugin knob moves into automation lanes (W)">${autoWrite ? 'W · Writing' : 'W · Write'}</button>
     <button type="button" class="fx-mini-btn ${slot.bypassed ? 'is-on' : ''}" data-fx="bypass" aria-pressed="${slot.bypassed}" title="Bypass this insert">${slot.bypassed ? 'Bypassed' : 'Bypass'}</button>
     <button type="button" class="fx-mini-btn fx-mini-btn--danger ${removeArmed ? 'is-armed' : ''}" data-fx="remove" title="Remove this plugin from the slot">${removeArmed ? 'Sure?' : 'Remove'}</button>
   `;
@@ -362,5 +365,5 @@ export function fxLoadedMarkup(options: FxLoadedOptions): string {
         <div class="fx-params" id="fxParams">${paramArea}</div>
       </section>
     </div>
-    <footer class="fx-foot">AUTO sweeps a bound parameter around its slider value while the song plays. WAV export renders without insert plugins.</footer>`;
+    <footer class="fx-foot">AUTO sweeps a bound parameter around its slider value while the song plays. Auto Write records knob and fader moves into automation lanes. WAV export renders automation lanes and plugins offline.</footer>`;
 }

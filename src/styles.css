@@ -1,28 +1,34 @@
 /* ================================================================== */
-/* PocketProd. — obsidian studio theme                                */
+/* PocketProd. — Purple Frutiger Aero studio theme                    */
 /* ================================================================== */
 
 :root {
   color-scheme: dark;
-  --bg: #0B0D10;
-  --bg-soft: #0E1116;
-  --panel: #14171D;
-  --panel-2: #1A1E26;
-  --panel-3: #232833;
-  --line: #262B35;
-  --line-soft: rgba(255, 255, 255, 0.08);
-  --text: #F3F4F6;
-  --muted: #9AA3B2;
-  --faint: #6B7484;
-  --accent: #22D3EE;
-  --accent-2: #38BDF8;
-  --accent-soft: rgba(34, 211, 238, 0.14);
-  --red: #FF4D6A;
-  --mint: #A3E635;
-  --amber: #FBBF24;
-  --violet: #8B5CF6;
-  --cream: #F3F4F6;
-  --focus: #67E8F9;
+  --bg: #1A0B2E;
+  --bg-soft: #261046;
+  --panel: rgba(64, 30, 120, 0.52);
+  --panel-2: rgba(96, 46, 164, 0.44);
+  --panel-3: rgba(130, 68, 200, 0.42);
+  --line: rgba(255, 255, 255, 0.26);
+  --line-soft: rgba(255, 255, 255, 0.16);
+  --text: #FBF7FF;
+  --muted: #E0CFF7;
+  --faint: #B9A2E0;
+  --accent: #C77DFF;
+  --accent-2: #5CE1E6;
+  --accent-soft: rgba(199, 125, 255, 0.22);
+  --red: #FF5C8A;
+  --mint: #5CE1E6;
+  --amber: #FFD166;
+  --violet: #C77DFF;
+  --cream: #FFF5FF;
+  --focus: #5CE1E6;
+  --aero-lav: #C77DFF;
+  --aero-pink: #FF6EC7;
+  --aero-aqua: #5CE1E6;
+  --aero-glass: rgba(255, 255, 255, 0.14);
+  --aero-border: rgba(255, 255, 255, 0.45);
+  --aero-shadow: 0 18px 44px rgba(14, 3, 34, 0.48);
   --font-sans: Inter, 'SF Pro Text', 'SF Pro Display', 'Segoe UI Variable', 'Segoe UI', system-ui, -apple-system, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', 'Cascadia Mono', monospace;
   --bar-h: 56px;
@@ -11206,6 +11212,10 @@ html[data-pointer='coarse'] .fx-fav-btn {
   transform: rotate(180deg);
 }
 
+.sb-picker-backdrop {
+  display: none;
+}
+
 .sb-picker-popover {
   position: absolute;
   top: calc(100% + 8px);
@@ -11732,3 +11742,974 @@ html[data-pointer='coarse'] .rack-section-head {
     padding: 0 8px;
   }
 }
+
+/* ================================================================== */
+/* Landscape viewport audit: mixer scrolling, insert drawer, fit       */
+/* ================================================================== */
+
+/* --- Mixer in landscape: strips scroll sideways, Master stays pinned right --- */
+html[data-orientation='landscape'] .page--mixer .mixer {
+  min-height: 0;
+}
+
+html[data-orientation='landscape'] .mixer-body {
+  overflow: hidden;
+  grid-template-columns: minmax(0, 1fr) 78px;
+  align-items: stretch;
+}
+
+html[data-orientation='landscape'] .mixer-body > .master {
+  position: relative;
+  z-index: 3;
+  height: 100%;
+  max-height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+html[data-orientation='landscape'] .mixer-body > .master .master-meter {
+  min-height: 0;
+}
+
+html[data-orientation='landscape'] #channels {
+  height: 100%;
+  max-height: 100%;
+  min-height: 0;
+  align-items: stretch;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  overscroll-behavior-y: none;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-x;
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: 2px;
+  padding: 2px 2px 8px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.24) transparent;
+}
+
+html[data-orientation='landscape'] #channels::-webkit-scrollbar {
+  height: 6px;
+}
+
+html[data-orientation='landscape'] #channels::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+html[data-orientation='landscape'] #channels::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.22);
+  border-radius: 999px;
+}
+
+html[data-orientation='landscape'] #channels .channel {
+  position: relative;
+  flex: 1 0 126px;
+  min-width: 118px;
+  max-width: 216px;
+  height: 100%;
+  max-height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  scroll-snap-align: start;
+}
+
+/* Insert rack: a dedicated scroll area that shrinks with the strip height. */
+html[data-orientation='landscape'] #channels .channel .inserts {
+  flex: 0 1 auto;
+  min-height: 0;
+  max-height: min(calc(var(--insert-h) * 10 + var(--insert-gap) * 9), calc(100dvh - var(--bar-h) - 250px));
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+}
+
+html[data-orientation='landscape'] #channels .channel.is-inserts-collapsed .inserts {
+  display: none;
+}
+
+html[data-orientation='landscape'] #channels .channel .pan-slider {
+  touch-action: none;
+}
+
+/* Landscape popups stay inside the viewport. */
+html[data-orientation='landscape'] .sb-picker-backdrop {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  padding: 0;
+  border: 0;
+  background: rgba(4, 7, 12, 0.62);
+  cursor: default;
+}
+
+html[data-orientation='landscape'] .sb-picker-popover {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  right: auto;
+  bottom: auto;
+  width: min(420px, calc(100vw - 24px));
+  max-width: none;
+  max-height: min(340px, calc(100dvh - var(--bar-h) - 24px));
+  z-index: 65;
+  transform: translate(-50%, -50%);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+html[data-orientation='landscape'] .arr-labels {
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: none;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+}
+
+html[data-orientation='landscape'] .arr-labels::-webkit-scrollbar {
+  display: none;
+}
+
+html[data-orientation='landscape'] .track-menu {
+  max-height: calc(100dvh - 16px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* Inserts drawer toggle (landscape only; portrait keeps the inline rack). */
+.inserts-toggle {
+  display: none;
+}
+
+html[data-orientation='landscape'] .inserts-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex: none;
+  width: 100%;
+  height: 28px;
+  min-height: 28px;
+  padding: 0 8px;
+  border-radius: 8px;
+  border: 1px solid var(--line-soft);
+  background: rgba(255, 255, 255, 0.035);
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+
+html[data-orientation='landscape'] .inserts-toggle:hover {
+  color: var(--text);
+  border-color: rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.07);
+}
+
+html[data-orientation='landscape'] .channel:not(.is-inserts-collapsed) .inserts-toggle {
+  color: var(--text);
+  border-color: rgba(34, 211, 238, 0.35);
+  background: rgba(34, 211, 238, 0.08);
+}
+
+.inserts-toggle-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.inserts-toggle-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+}
+
+.inserts-toggle-count {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.inserts-toggle-chevron {
+  display: inline-block;
+  font-size: 10px;
+  line-height: 1;
+  transition: transform 0.16s ease;
+}
+
+html[data-orientation='landscape'] .channel.is-inserts-collapsed .inserts-toggle-chevron {
+  transform: rotate(-90deg);
+}
+
+html[data-pointer='coarse'] .inserts-toggle {
+  min-height: 36px;
+}
+
+/* --- Short landscape screens (phones and split screens) --- */
+@media (orientation: landscape) and (max-height: 560px) {
+  :root {
+    --bar-h: 44px;
+  }
+
+  /* Compact transport bar: 34px controls, 44px total bar height. */
+  html[data-orientation='landscape'] .studio-bar {
+    min-height: var(--bar-h);
+    gap: 5px;
+    padding-top: max(3px, env(safe-area-inset-top));
+    padding-bottom: 3px;
+  }
+
+  html[data-orientation='landscape'] .studio-bar .bar-btn,
+  html[data-orientation='landscape'] .studio-bar .view-btn,
+  html[data-orientation='landscape'] .studio-bar .project-name,
+  html[data-orientation='landscape'] .studio-bar .arr-pos {
+    height: 34px;
+    min-height: 34px;
+  }
+
+  html[data-orientation='landscape'] .studio-bar .bpm-read {
+    min-height: 26px;
+  }
+
+  html[data-orientation='landscape'] .studio-bar .bar-btn--home {
+    width: 34px;
+    min-width: 34px;
+    padding: 0;
+  }
+
+  html[data-orientation='landscape'] .studio-bar .tbtn {
+    width: 38px;
+    min-width: 38px;
+    height: 34px;
+    min-height: 34px;
+    padding: 0;
+  }
+
+  html[data-orientation='landscape'] .studio-bar .tbtn--play {
+    min-width: 48px;
+  }
+
+  html[data-orientation='landscape'] .studio-bar .step-btn {
+    width: 26px;
+    min-width: 26px;
+    height: 26px;
+    min-height: 26px;
+    font-size: 15px;
+  }
+
+  /* Menus and popovers stay inside the short viewport and scroll if needed. */
+  html[data-orientation='landscape'] .view-menu {
+    max-height: calc(100dvh - var(--bar-h) - 26px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  html[data-orientation='landscape'] .view-menu .view-item {
+    min-height: 42px;
+    padding: 4px 10px;
+  }
+
+  html[data-orientation='landscape'] .add-track-menu {
+    max-height: calc(100dvh - var(--bar-h) - 84px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  /* Picker popovers become a scrollable bottom sheet on short landscape screens. */
+  html[data-orientation='landscape'] .sb-picker-popover {
+    top: auto;
+    bottom: max(8px, env(safe-area-inset-bottom));
+    width: min(440px, calc(100vw - 16px));
+    max-height: min(300px, calc(100dvh - 96px));
+    transform: translateX(-50%);
+  }
+
+  html[data-orientation='landscape'] .modal {
+    max-height: calc(100dvh - 16px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  /* Sound Browser: compact header so results keep usable height. */
+  html[data-orientation='landscape'] .sb-header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 4px 6px;
+    padding: 4px 10px;
+  }
+
+  html[data-orientation='landscape'] .sb-title-row {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    height: 32px;
+    min-width: 0;
+    flex-wrap: nowrap;
+  }
+
+  html[data-orientation='landscape'] .sb-main-tabs {
+    height: 32px;
+    flex: none;
+  }
+
+  html[data-orientation='landscape'] .sb-main-tab {
+    height: 32px;
+    min-height: 32px;
+    padding: 0 12px;
+    font-size: 11.5px;
+  }
+
+  html[data-orientation='landscape'] .sb-search {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    height: 32px;
+    min-height: 32px;
+    padding: 0 6px 0 10px;
+  }
+
+  html[data-orientation='landscape'] .sb-search-input {
+    height: 30px;
+    min-height: 30px;
+    font-size: 12px;
+  }
+
+  html[data-orientation='landscape'] .sb-root-tabs {
+    grid-column: 1;
+    grid-row: 3;
+    min-width: 0;
+    height: 34px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 5px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-x;
+  }
+
+  html[data-orientation='landscape'] .sb-root-tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  html[data-orientation='landscape'] .sb-root-tab {
+    flex: none;
+    height: 32px;
+    min-height: 32px;
+    padding: 0 9px;
+    font-size: 11px;
+    white-space: nowrap;
+  }
+
+  html[data-orientation='landscape'] .sb-target-bar {
+    grid-column: 2;
+    grid-row: 3;
+    flex-wrap: nowrap;
+    white-space: nowrap;
+    min-width: 0;
+    max-width: 46vw;
+    padding: 2px 6px;
+    gap: 4px 6px;
+    overflow: hidden;
+  }
+
+  html[data-orientation='landscape'] .sb-target-label {
+    display: inline-flex;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+
+  html[data-orientation='landscape'] .sb-target-label > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  html[data-orientation='landscape'] .sb-target-pad {
+    flex: none;
+  }
+
+  html[data-orientation='landscape'] .sb-target-pad .select {
+    height: 28px;
+    min-height: 28px;
+    max-width: 120px;
+    font-size: 11px;
+  }
+
+  /* Editor pads: compact bars so pad controls stay reachable. */
+  html[data-orientation='landscape'] .pads-view {
+    gap: 6px;
+  }
+
+  html[data-orientation='landscape'] .pads-bar {
+    flex-wrap: nowrap;
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  html[data-orientation='landscape'] .pads-bar::-webkit-scrollbar {
+    display: none;
+  }
+
+  html[data-orientation='landscape'] .pads-hint {
+    display: none;
+  }
+
+  html[data-orientation='landscape'] .pads-bar .chip-btn,
+  html[data-orientation='landscape'] .pads-bar .btn,
+  html[data-orientation='landscape'] .pads-bar .select {
+    flex: none;
+    height: 32px;
+    min-height: 32px;
+    font-size: 11.5px;
+  }
+
+  html[data-orientation='landscape'] .pad-ctl {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+    gap: 4px 10px;
+    padding: 5px 8px;
+  }
+
+  html[data-orientation='landscape'] .pad-ctl-head {
+    display: none;
+  }
+
+  html[data-orientation='landscape'] .pad-ctl-actions {
+    grid-column: auto;
+    justify-content: flex-end;
+    flex-wrap: nowrap;
+  }
+
+  html[data-orientation='landscape'] .pad-ctl .chip-btn,
+  html[data-orientation='landscape'] .pad-ctl .btn {
+    height: 32px;
+    min-height: 32px;
+    font-size: 11px;
+  }
+
+  /* Arrangement: shorter toolbar and track rows so tracks fit on short screens. */
+  html[data-orientation='landscape'] .arr-toolsbar .arr-id {
+    display: none;
+  }
+
+  html[data-orientation='landscape'] .arr-tools {
+    width: 100%;
+    padding: 0;
+    gap: 4px 5px;
+  }
+
+  html[data-orientation='landscape'] .arr-tools .chip-btn,
+  html[data-orientation='landscape'] .arr-tools .btn,
+  html[data-orientation='landscape'] .arr-tools .select {
+    height: 30px;
+    min-height: 30px;
+    padding-top: 0;
+    padding-bottom: 0;
+    font-size: 11px;
+  }
+
+  html[data-orientation='landscape'] .arr-body .track-head,
+  html[data-orientation='landscape'] .arr-body .lane {
+    flex-basis: 36px;
+    min-height: 36px;
+  }
+
+  html[data-orientation='landscape'] .arr-labels .tr-btn {
+    height: 28px;
+    min-height: 28px;
+    font-size: 9px;
+  }
+
+  html[data-orientation='landscape'] .arr-labels .track-label {
+    min-height: 28px;
+  }
+
+  /* Mixer strips: compact chrome so the fader and pan always fit. */
+  html[data-orientation='landscape'] .mixer-body {
+    gap: 7px;
+    padding: 5px 7px 6px;
+    grid-template-columns: minmax(0, 1fr) 64px;
+  }
+
+  html[data-orientation='landscape'] #channels {
+    gap: 7px;
+    padding: 1px 1px 7px;
+  }
+
+  html[data-orientation='landscape'] #channels .channel {
+    --ch-pad-t: 5px;
+    --ch-pad-b: 5px;
+    --ch-head-h: 30px;
+    --ch-toggle-h: 30px;
+    --ch-gap: 3px;
+    flex-basis: 126px;
+    min-width: 118px;
+    max-width: 168px;
+    gap: var(--ch-gap);
+    padding: var(--ch-pad-t) 5px var(--ch-pad-b);
+  }
+
+  html[data-pointer='coarse'][data-orientation='landscape'] #channels .channel {
+    --ch-head-h: 38px;
+    --ch-toggle-h: 36px;
+  }
+
+  html[data-orientation='landscape'] #channels .channel .channel-head {
+    flex: none;
+    height: var(--ch-head-h);
+    min-height: var(--ch-head-h);
+  }
+
+  html[data-orientation='landscape'] #channels .channel .channel-name {
+    height: var(--ch-head-h);
+    min-height: var(--ch-head-h);
+    font-size: 10.5px;
+  }
+
+  html[data-orientation='landscape'] #channels .channel .channel-menu {
+    width: 26px;
+    height: var(--ch-head-h);
+    min-height: var(--ch-head-h);
+    font-size: 12px;
+  }
+
+  html[data-orientation='landscape'] .inserts-toggle {
+    height: var(--ch-toggle-h);
+    min-height: var(--ch-toggle-h);
+    padding: 0 6px;
+    font-size: 9.5px;
+  }
+
+  html[data-orientation='landscape'] #channels .channel .channel-btns {
+    flex: none;
+  }
+
+  html[data-orientation='landscape'] #channels .channel .ms-btn {
+    width: 40px;
+    height: 28px;
+    min-height: 28px;
+    font-size: 10px;
+  }
+
+  html[data-pointer='coarse'][data-orientation='landscape'] #channels .channel .ms-btn {
+    height: 38px;
+    min-height: 38px;
+  }
+
+  html[data-orientation='landscape'] #channels .channel .fader-row {
+    min-height: var(--fader-min, 44px);
+    gap: 8px;
+    padding: 1px 0;
+  }
+
+  html[data-orientation='landscape'] #channels .channel .fader {
+    flex-basis: 36px;
+    min-height: var(--fader-min, 44px);
+  }
+
+  html[data-orientation='landscape'] #channels .channel .fader-rail {
+    margin: 6px 0;
+  }
+
+  html[data-orientation='landscape'] #channels .channel .fader-thumb {
+    width: 28px;
+    height: 15px;
+  }
+
+  html[data-orientation='landscape'] #channels .channel .fader-db {
+    font-size: 9px;
+  }
+
+  html[data-orientation='landscape'] #channels .channel .pan-slider {
+    height: 16px;
+  }
+
+  html[data-orientation='landscape'] #channels .channel .pan-value {
+    display: none;
+  }
+
+  html[data-orientation='landscape'] .master {
+    padding: 6px 0 5px;
+    gap: 4px;
+  }
+
+  /* Insert rack becomes a drawer over the strip body when opened. */
+  html[data-orientation='landscape'] #channels .channel .inserts {
+    position: absolute;
+    left: 4px;
+    right: 4px;
+    top: calc(var(--ch-pad-t) + var(--ch-head-h) + var(--ch-gap) + var(--ch-toggle-h) + var(--ch-gap));
+    bottom: var(--ch-pad-b);
+    z-index: 6;
+    width: auto;
+    max-width: none;
+    max-height: none;
+    padding: 5px 4px;
+    border-radius: 10px;
+    border: 1px solid rgba(34, 211, 238, 0.38);
+    background: #0f1319;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.6);
+  }
+}
+
+@media (orientation: landscape) and (max-height: 560px) and (max-width: 620px) {
+  html[data-orientation='landscape'] .studio-bar {
+    flex-wrap: nowrap;
+  }
+
+  html[data-orientation='landscape'] .studio-bar .bar-title {
+    flex: 1 1 40px;
+    min-width: 0;
+    max-width: none;
+  }
+
+  html[data-orientation='landscape'] .studio-bar .bar-bpm .field-label {
+    display: none;
+  }
+
+  html[data-orientation='landscape'] .studio-bar .arr-pos {
+    display: none;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 400px) {
+  html[data-orientation='landscape'] #channels .channel {
+    --ch-pad-t: 4px;
+    --ch-pad-b: 4px;
+    --ch-gap: 2px;
+    padding: var(--ch-pad-t) 4px var(--ch-pad-b);
+  }
+
+  html[data-orientation='landscape'] #channels .channel {
+    --ch-head-h: 28px;
+    --ch-toggle-h: 28px;
+  }
+
+  html[data-pointer='coarse'][data-orientation='landscape'] #channels .channel {
+    --ch-head-h: 32px;
+    --ch-toggle-h: 32px;
+  }
+
+  html[data-orientation='landscape'] #channels .channel .channel-name {
+    font-size: 10px;
+  }
+
+  html[data-orientation='landscape'] #channels .channel .ms-btn {
+    height: 26px;
+    min-height: 26px;
+  }
+
+  html[data-pointer='coarse'][data-orientation='landscape'] #channels .channel .ms-btn {
+    height: 32px;
+    min-height: 32px;
+  }
+
+  html[data-orientation='landscape'] #channels .channel .fader-row {
+    min-height: 36px;
+  }
+
+  html[data-orientation='landscape'] #channels .channel .fader {
+    min-height: 36px;
+  }
+
+  html[data-orientation='landscape'] #channels .channel .pan-slider {
+    height: 14px;
+  }
+}
+
+/* Taller touch landscape screens: rebalance strip rows so the inline rack keeps room. */
+@media (orientation: landscape) and (min-height: 561px) {
+  html[data-pointer='coarse'][data-orientation='landscape'] #channels .channel {
+    gap: 5px;
+  }
+
+  html[data-pointer='coarse'][data-orientation='landscape'] #channels .channel .channel-head,
+  html[data-pointer='coarse'][data-orientation='landscape'] #channels .channel .channel-name,
+  html[data-pointer='coarse'][data-orientation='landscape'] #channels .channel .channel-menu {
+    height: 38px;
+    min-height: 38px;
+  }
+
+  html[data-pointer='coarse'][data-orientation='landscape'] #channels .channel .fader-row,
+  html[data-pointer='coarse'][data-orientation='landscape'] #channels .channel .fader {
+    min-height: 62px;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Arrangement automation lanes                                        */
+/* ------------------------------------------------------------------ */
+
+.tr-btn--auto {
+  width: auto;
+  min-width: 32px;
+  padding: 0 7px;
+  border-radius: 999px;
+  font-size: 9px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.tr-btn--auto.is-on {
+  background: linear-gradient(180deg, #7de9f2, #c77dff);
+  border-color: rgba(255, 255, 255, 0.85);
+  color: #1b0b3a;
+  box-shadow: 0 0 12px rgba(124, 214, 255, 0.55);
+}
+
+.auto-head,
+.auto-lane {
+  flex: 0 0 70px;
+  height: 70px;
+  min-height: 70px;
+  animation: autoLaneIn 0.2s ease-out both;
+}
+
+.auto-head {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  padding: 5px 6px 5px 9px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.auto-target {
+  width: 100%;
+  min-width: 0;
+  height: 26px;
+  padding: 0 22px 0 8px;
+  border-radius: 9px;
+  font-size: 10px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+}
+
+.auto-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.auto-btn {
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  background: rgba(255, 255, 255, 0.07);
+  color: #f2e9ff;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background 0.12s ease, border-color 0.12s ease, filter 0.12s ease;
+}
+
+.auto-btn:hover {
+  filter: brightness(1.14);
+  border-color: rgba(255, 255, 255, 0.6);
+}
+
+.auto-btn--bypass.is-on {
+  background: linear-gradient(180deg, #7de9f2, #c77dff);
+  border-color: rgba(255, 255, 255, 0.85);
+  color: #1b0b3a;
+}
+
+.auto-btn--remove {
+  width: 24px;
+  padding: 0;
+  margin-left: auto;
+  font-size: 11px;
+}
+
+.auto-add-row,
+.auto-add-lane {
+  flex: 0 0 34px;
+  height: 34px;
+  min-height: 34px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  animation: autoLaneIn 0.2s ease-out both;
+}
+
+.auto-add-row {
+  display: flex;
+  align-items: center;
+  padding: 3px 6px 3px 9px;
+}
+
+.auto-add-btn {
+  width: 100%;
+  height: 26px;
+  border-radius: 999px;
+  border: 1px dashed rgba(199, 125, 255, 0.6);
+  background: rgba(255, 255, 255, 0.04);
+  color: #ecdcff;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.auto-add-btn:hover {
+  background: rgba(124, 214, 255, 0.14);
+  border-color: rgba(124, 214, 255, 0.85);
+}
+
+.auto-lane {
+  position: relative;
+  overflow: hidden;
+  border-bottom: 1px solid rgba(124, 214, 255, 0.16);
+  background-color: rgba(11, 13, 16, 0.32);
+  background-image:
+    linear-gradient(90deg, rgba(255, 255, 255, 0.06) 1px, transparent 1px),
+    linear-gradient(180deg, rgba(124, 214, 255, 0.07), rgba(199, 125, 255, 0.04));
+  background-size: calc(100% / var(--bars, 8)) 100%, 100% 100%;
+}
+
+.auto-canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.auto-lane.is-bypassed .auto-canvas {
+  opacity: 0.6;
+}
+
+.auto-lane-readout {
+  position: absolute;
+  left: 8px;
+  top: 4px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid rgba(124, 214, 255, 0.45);
+  background: rgba(18, 8, 44, 0.78);
+  color: #e9f8ff;
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.auto-lane-readout:not(:empty) {
+  opacity: 1;
+}
+
+@keyframes autoLaneIn {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+html[data-pointer='coarse'] .track-btns .tr-btn {
+  width: 34px;
+  height: 40px;
+  min-height: 40px;
+  font-size: 10px;
+}
+
+html[data-pointer='coarse'] .track-btns .tr-btn--auto {
+  width: auto;
+  padding: 0 8px;
+}
+
+html[data-pointer='coarse'] .auto-head,
+html[data-pointer='coarse'] .auto-lane {
+  flex-basis: 92px;
+  height: 92px;
+  min-height: 92px;
+}
+
+html[data-pointer='coarse'] .auto-target {
+  height: 36px;
+  font-size: 12px;
+}
+
+html[data-pointer='coarse'] .auto-btn {
+  height: 34px;
+  padding: 0 11px;
+  font-size: 10.5px;
+}
+
+html[data-pointer='coarse'] .auto-btn--remove {
+  width: 34px;
+  padding: 0;
+}
+
+html[data-pointer='coarse'] .auto-add-row,
+html[data-pointer='coarse'] .auto-add-lane {
+  flex-basis: 46px;
+  height: 46px;
+  min-height: 46px;
+}
+
+html[data-pointer='coarse'] .auto-add-btn {
+  height: 36px;
+  font-size: 10.5px;
+}
+
+/* Auto Write and automation history controls. */
+.arr-history {
+  display: inline-flex;
+  gap: 5px;
+}
+
+.tbtn--write .tbtn-w {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.tbtn--write.is-on {
+  border-color: rgba(251, 191, 36, 0.6);
+  background: linear-gradient(180deg, #4a3a12, #2c220c);
+  color: #fde68a;
+  box-shadow: 0 0 14px rgba(251, 191, 36, 0.35);
+}
+
+.fx-mini-btn.fx-write-btn.is-on {
+  border-color: rgba(92, 225, 230, 0.65);
+  background: rgba(92, 225, 230, 0.18);
+  color: #c9fbff;
+}
+

@@ -433,6 +433,16 @@ export default class PocketProdTapeBreakPlugin extends WebAudioModule {
       accent: AMBER,
       variant: 'obsidian',
       screws: true,
+      presetId: DESCRIPTOR.identifier,
+      presets: [
+        { name: 'Quick Brake', values: { stopTime: 320, startTime: 450, slope: 0.65, subDrop: 0.35, lofi: 0.3 } },
+        { name: 'Long Spin-Down', values: { stopTime: 1800, startTime: 1400, slope: 0.35, subDrop: 0.6, lofi: 0.45 } },
+        { name: 'Vinyl Rumble', values: { stopTime: 900, startTime: 900, slope: 0.5, subDrop: 0.8, lofi: 0.65 } },
+        { name: 'Deep Sub Drop', values: { stopTime: 1200, startTime: 700, slope: 0.75, subDrop: 0.95, lofi: 0.2 } },
+        { name: 'Tape Stop', values: { stopTime: 700, startTime: 900, slope: 0.85, subDrop: 0.25, lofi: 0.85 } },
+        { name: 'Slow Pitch Down', values: { stopTime: 2800, startTime: 2000, slope: 0.15, subDrop: 0.5, lofi: 0.55 } },
+        { name: 'Instant Stop', values: { stopTime: 90, startTime: 120, slope: 0.9, subDrop: 0.1, lofi: 0.15 } },
+      ],
     });
     const root = plate.root;
     const body = plate.body;
@@ -440,13 +450,13 @@ export default class PocketProdTapeBreakPlugin extends WebAudioModule {
 
     ensureGuiStyles(
       'pp-tb-style',
-      `.pp-tb-stage{position:relative;width:100%;min-width:0;border-radius:13px;overflow:hidden;border:1px solid rgba(251,191,36,0.2);background:#080708;box-shadow:inset 0 1px 0 rgba(255,255,255,0.08), 0 6px 16px rgba(0,0,0,0.4);}
-.pp-tb-stage canvas{display:block;width:100%;height:auto;}
-.pp-tb-stop{position:absolute;left:27.5%;top:50%;transform:translate(-50%,-50%);width:15.5%;max-width:78px;min-width:46px;aspect-ratio:1/1;border-radius:50%;padding:0;border:1px solid rgba(255,150,150,0.65);background:radial-gradient(circle at 35% 28%, #fecaca 0%, #ef4444 18%, #dc2626 44%, #991b1b 74%, #4c0d0d 100%);color:#fff5f5;font-family:"JetBrains Mono",ui-monospace,monospace;font-size:clamp(8px,2.4vw,11px);font-weight:800;letter-spacing:0.08em;line-height:1.05;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;box-shadow:inset 0 3px 8px rgba(255,255,255,0.28), inset 0 -7px 13px rgba(0,0,0,0.5), 0 0 0 5px rgba(220,38,38,0.14), 0 0 22px rgba(239,68,68,0.48), 0 8px 14px rgba(0,0,0,0.55);transition:transform 80ms ease, filter 80ms ease, box-shadow 120ms ease;}
+      `.pp-tb-stage{position:relative;width:100%;min-width:0;border-radius:3px;overflow:hidden;border:1px solid #111315;background:#0B0D0E;box-shadow:inset 0 2px 7px rgba(0,0,0,0.8), 0 1px 0 rgba(255,255,255,0.05);}
+.pp-tb-stage canvas{display:block;width:100%;height:auto;border:0 !important;border-radius:0 !important;box-shadow:none !important;}
+.pp-tb-stop{position:absolute;left:27.5%;top:50%;transform:translate(-50%,-50%);width:15.5%;max-width:78px;min-width:46px;aspect-ratio:1/1;border-radius:50%;padding:0;border:1px solid #111315;background:radial-gradient(circle at 35% 28%, #FFE0BF 0%, #FF9A2E 18%, #FF8800 44%, #B85E00 74%, #3A2208 100%);color:#1B1205;font-family:"JetBrains Mono",ui-monospace,monospace;font-size:clamp(8px,2.4vw,11px);font-weight:800;letter-spacing:0.08em;line-height:1.05;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;text-shadow:0 1px 0 rgba(255,255,255,0.25);box-shadow:inset 0 3px 8px rgba(255,255,255,0.3), inset 0 -7px 13px rgba(0,0,0,0.45), 0 0 0 4px rgba(255,136,0,0.14), 0 0 20px rgba(255,136,0,0.4), 0 8px 14px rgba(0,0,0,0.55);transition:transform 80ms ease, filter 80ms ease, box-shadow 120ms ease;}
 .pp-tb-stop:hover{filter:brightness(1.08);}
-.pp-tb-stop:focus-visible{outline:2px solid #fecaca;outline-offset:3px;}
-.pp-tb-stop[aria-pressed="true"]{transform:translate(-50%,-50%) scale(0.94);background:radial-gradient(circle at 35% 28%, #ffffff 0%, #fca5a5 15%, #ef4444 42%, #991b1b 78%, #3b0808 100%);box-shadow:inset 0 3px 9px rgba(255,255,255,0.45), inset 0 -6px 12px rgba(0,0,0,0.5), 0 0 0 6px rgba(248,113,113,0.22), 0 0 34px rgba(239,68,68,0.88), 0 4px 10px rgba(0,0,0,0.55);}
-.pp-tb-stop small{display:block;font-size:0.62em;font-weight:700;letter-spacing:0.14em;opacity:0.82;margin-top:2px;}`,
+.pp-tb-stop:focus-visible{outline:2px solid #FFB259;outline-offset:3px;}
+.pp-tb-stop[aria-pressed="true"]{transform:translate(-50%,-50%) scale(0.94);background:radial-gradient(circle at 35% 28%, #ffffff 0%, #FFD2A6 15%, #FF9A2E 42%, #D96F00 78%, #2A1608 100%);box-shadow:inset 0 3px 9px rgba(255,255,255,0.45), inset 0 -6px 12px rgba(0,0,0,0.5), 0 0 0 5px rgba(255,180,90,0.22), 0 0 30px rgba(255,136,0,0.8), 0 4px 10px rgba(0,0,0,0.55);}
+.pp-tb-stop small{display:block;font-size:0.62em;font-weight:700;letter-spacing:0.14em;opacity:0.82;margin-top:2px;}`
     );
 
     const stage = document.createElement('div');
@@ -568,7 +578,7 @@ export default class PocketProdTapeBreakPlugin extends WebAudioModule {
         life: 0.28 + Math.random() * 0.42,
         maxLife: 0.7,
         size: 1 + Math.random() * 1.8,
-        color: Math.random() < 0.35 ? '#fff7cc' : Math.random() < 0.6 ? '#fbbf24' : '#fb7185',
+        color: Math.random() < 0.35 ? '#FFF1D6' : Math.random() < 0.6 ? '#FFB259' : '#FF8800',
       });
       if (sparks.length > 120) sparks.shift();
     };
@@ -604,9 +614,9 @@ export default class PocketProdTapeBreakPlugin extends WebAudioModule {
       ctx.clearRect(0, 0, w, h);
 
       const bg = ctx.createLinearGradient(0, 0, w, h);
-      bg.addColorStop(0, '#100c0e');
-      bg.addColorStop(0.55, '#070607');
-      bg.addColorStop(1, '#0f0b0d');
+      bg.addColorStop(0, '#171A1D');
+      bg.addColorStop(0.55, '#0B0D0E');
+      bg.addColorStop(1, '#121517');
       ctx.fillStyle = bg;
       ctx.fillRect(0, 0, w, h);
 
@@ -641,7 +651,7 @@ export default class PocketProdTapeBreakPlugin extends WebAudioModule {
       ctx.shadowColor = 'rgba(0,0,0,0.85)';
       ctx.shadowBlur = 20;
       ctx.shadowOffsetY = 8;
-      ctx.fillStyle = '#1b1719';
+      ctx.fillStyle = '#1A1D20';
       ctx.beginPath();
       ctx.arc(cx, cy, radius + 9, 0, Math.PI * 2);
       ctx.fill();
@@ -700,7 +710,7 @@ export default class PocketProdTapeBreakPlugin extends WebAudioModule {
       }
       for (let i = 0; i < 8; i++) {
         const a = (i * Math.PI) / 4 + 0.2;
-        ctx.fillStyle = i % 2 === 0 ? 'rgba(253,224,71,0.8)' : 'rgba(248,113,113,0.65)';
+        ctx.fillStyle = i % 2 === 0 ? 'rgba(255,136,0,0.85)' : 'rgba(74,222,128,0.7)';
         ctx.beginPath();
         ctx.arc(Math.cos(a) * radius * 0.9, Math.sin(a) * radius * 0.9, i % 2 === 0 ? 2.4 : 1.7, 0, Math.PI * 2);
         ctx.fill();
@@ -743,11 +753,11 @@ export default class PocketProdTapeBreakPlugin extends WebAudioModule {
       }
 
       // Center label ring around the physical STOP button.
-      ctx.fillStyle = '#b45309';
+      ctx.fillStyle = '#3A2A16';
       ctx.beginPath();
       ctx.arc(cx, cy, radius * 0.31, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = 'rgba(255,239,213,0.4)';
+      ctx.strokeStyle = 'rgba(255,136,0,0.55)';
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.arc(cx, cy, radius * 0.31, 0, Math.PI * 2);
@@ -806,24 +816,25 @@ export default class PocketProdTapeBreakPlugin extends WebAudioModule {
       ctx.textAlign = 'left';
       ctx.textBaseline = 'top';
       ctx.font = '700 10px "JetBrains Mono", ui-monospace, monospace';
-      ctx.fillStyle = 'rgba(253,186,116,0.8)';
+      ctx.fillStyle = '#FFB259';
       ctx.fillText('PLATTER SPEED', ix, 18);
 
       ctx.save();
       ctx.font = '800 36px "JetBrains Mono", ui-monospace, monospace';
-      ctx.shadowColor = shownSpeed < 0.05 ? 'rgba(251,113,133,0.85)' : 'rgba(251,191,36,0.55)';
+      const speedColor = shownSpeed < 0.05 ? '#FF4D3D' : shownSpeed < 0.6 ? '#FF8800' : '#4ADE80';
+      ctx.shadowColor = speedColor;
       ctx.shadowBlur = 12;
-      ctx.fillStyle = shownSpeed < 0.05 ? '#fda4af' : '#fde68a';
+      ctx.fillStyle = speedColor;
       ctx.fillText(`${Math.round(shownSpeed * 100)}%`, ix, 34);
       ctx.restore();
 
       let modeLabel = 'PLAY';
-      let modeColor = '#5ce1b9';
+      let modeColor = '#4ADE80';
       const rawMode = Number.isFinite(meter.mode) ? Math.round(meter.mode) : 0;
-      if (rawMode === 1) { modeLabel = 'BRAKING'; modeColor = '#f87171'; }
-      else if (rawMode === 2) { modeLabel = 'STOPPED'; modeColor = '#fca5a5'; }
-      else if (rawMode === 3) { modeLabel = 'SPIN UP'; modeColor = '#fbbf24'; }
-      else if (brakeActive) { modeLabel = 'BRAKING'; modeColor = '#f87171'; }
+      if (rawMode === 1) { modeLabel = 'BRAKING'; modeColor = '#FF8800'; }
+      else if (rawMode === 2) { modeLabel = 'STOPPED'; modeColor = '#FF4D3D'; }
+      else if (rawMode === 3) { modeLabel = 'SPIN UP'; modeColor = '#FFB259'; }
+      else if (brakeActive) { modeLabel = 'BRAKING'; modeColor = '#FF8800'; }
       ctx.font = '700 10px "JetBrains Mono", ui-monospace, monospace';
       const pillW = 74;
       ctx.fillStyle = modeColor + '22';
@@ -855,11 +866,11 @@ export default class PocketProdTapeBreakPlugin extends WebAudioModule {
       ctx.fillRect(ix, railY, iw, 8);
       const fillW = Math.max(2, iw * shownSpeed);
       const railGrad = ctx.createLinearGradient(ix, 0, ix + iw, 0);
-      railGrad.addColorStop(0, '#fb7185');
-      railGrad.addColorStop(0.55, '#fbbf24');
-      railGrad.addColorStop(1, '#fde68a');
+      railGrad.addColorStop(0, '#FF8800');
+      railGrad.addColorStop(0.55, '#FFB259');
+      railGrad.addColorStop(1, '#4ADE80');
       ctx.save();
-      ctx.shadowColor = shownSpeed < 0.05 ? 'rgba(251,113,133,0.8)' : 'rgba(251,191,36,0.55)';
+      ctx.shadowColor = shownSpeed < 0.05 ? 'rgba(255,77,61,0.8)' : 'rgba(74,222,128,0.55)';
       ctx.shadowBlur = 9;
       ctx.fillStyle = railGrad;
       ctx.fillRect(ix, railY, fillW, 8);
@@ -872,13 +883,13 @@ export default class PocketProdTapeBreakPlugin extends WebAudioModule {
       ctx.font = '600 9px "JetBrains Mono", ui-monospace, monospace';
       ctx.fillStyle = 'rgba(168,160,150,0.9)';
       ctx.fillText('33⅓ RPM · RING BUFFER VARISPEED', ix, 140);
-      ctx.fillStyle = 'rgba(253,186,116,0.75)';
+      ctx.fillStyle = '#FFB259';
       ctx.fillText(`STOP ${Math.round(stopMs)} ms · START ${Math.round(startMs)} ms`, ix, 158);
 
       const barW = iw / 5;
       const vals = [valueOf('slope', 0.55), valueOf('subDrop', 0.45), valueOf('lofi', 0.4)];
       const labels = ['SLOPE', 'SUB', 'LO-FI'];
-      const colors = ['#fb923c', '#f472b6', '#94a3b8'];
+      const colors = ['#FF8800', '#4ADE80', '#9AA5AE'];
       for (let i = 0; i < 3; i++) {
         const bx = ix + i * barW;
         ctx.fillStyle = 'rgba(255,255,255,0.07)';

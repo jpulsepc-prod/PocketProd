@@ -24,6 +24,26 @@ export interface InsertAutomation {
   depth: number;
 }
 
+export type AutomationCurve = 'linear' | 'ease' | 'step';
+
+export interface AutomationPoint {
+  id: string;
+  /** Time position in beats from the start of the song. */
+  beat: number;
+  /** Normalized target value from 0 to 1 (shown as 0-100%). */
+  value: number;
+  /** Transition shape from this point to the next point. */
+  curve: AutomationCurve;
+}
+
+export interface AutomationLane {
+  id: string;
+  /** 'volume', 'pan' or 'insert:<slotIndex>:<paramId>'. */
+  target: string;
+  bypassed: boolean;
+  points: AutomationPoint[];
+}
+
 export interface InsertSlot {
   /** 'local:<id>' for a plugin in /plugins/, or an http(s) module URL. */
   source: string;
@@ -38,17 +58,17 @@ export interface InsertSlot {
 }
 
 export const DRUM_VOICES: { id: DrumVoice; label: string; color: string }[] = [
-  { id: 'kick', label: 'Kick', color: '#A3E635' },
-  { id: 'snare', label: 'Snare', color: '#FB923C' },
-  { id: 'clap', label: 'Clap', color: '#F472B6' },
-  { id: 'hat', label: 'Hat', color: '#22D3EE' },
+  { id: 'kick', label: 'Kick', color: '#4ADE80' },
+  { id: 'snare', label: 'Snare', color: '#FF8800' },
+  { id: 'clap', label: 'Clap', color: '#FFC83D' },
+  { id: 'hat', label: 'Hat', color: '#7FD3FF' },
 ];
 
 export const TRACK_STYLES: Record<TrackKind, { name: string; color: string; editor: string }> = {
-  drums: { name: 'Drums', color: '#A3E635', editor: 'Step sequencer' },
-  bass: { name: 'Bass', color: '#22D3EE', editor: 'Piano roll' },
-  lead: { name: 'Lead', color: '#8B5CF6', editor: 'Piano roll' },
-  mic: { name: 'Mic', color: '#FF4D6A', editor: 'Audio takes' },
+  drums: { name: 'Drums', color: '#4ADE80', editor: 'Step sequencer' },
+  bass: { name: 'Bass', color: '#FF8800', editor: 'Piano roll' },
+  lead: { name: 'Lead', color: '#FFC83D', editor: 'Piano roll' },
+  mic: { name: 'Mic', color: '#FF5A4A', editor: 'Audio takes' },
 };
 
 export interface Note {
@@ -107,6 +127,8 @@ export interface Track {
   /** Pitch and trim for each of the 16 MPC pads. */
   padSettings?: DrumPadSetting[];
   notes?: Note[];
+  /** Arrangement automation lanes shown under this track. */
+  automationLanes?: AutomationLane[];
   /** Built-in WAM instrument plugin for bass/lead tracks. Omit for the classic built-in synth. */
   instrument?: InstrumentId;
   /** Saved WAM parameter values for the selected instrument. */

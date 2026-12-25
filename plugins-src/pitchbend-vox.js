@@ -367,6 +367,17 @@ export default class PocketProdPitchBendVoxPlugin extends WebAudioModule {
       accent: ACCENT,
       variant: 'obsidian',
       screws: true,
+      presetId: DESCRIPTOR.identifier,
+      presets: [
+        { name: 'Hard Melodic Trap (0ms)', values: { pitch: 0, formant: 0, mix: 1, m1Src: 0, m1Dest: 0, m1Amt: 0, m1Rate: 1, m2Src: 0, m2Dest: 1, m2Amt: 0, m2Rate: 1 } },
+        { name: 'Natural Emo Rap', values: { pitch: 0, formant: -1, mix: 1, m1Src: 3, m1Dest: 0, m1Amt: 0.4, m1Rate: 0.4, m2Src: 0, m2Dest: 1, m2Amt: 0, m2Rate: 1 } },
+        { name: 'Clean Pop Polish', values: { pitch: 0, formant: 0.5, mix: 1, m1Src: 1, m1Dest: 0, m1Amt: 0.15, m1Rate: 5, m2Src: 0, m2Dest: 1, m2Amt: 0, m2Rate: 1 } },
+        { name: 'Deep Demon Formant (-5 st)', values: { pitch: -5, formant: -5, mix: 1, m1Src: 0, m1Dest: 0, m1Amt: 0, m1Rate: 1, m2Src: 0, m2Dest: 1, m2Amt: 0, m2Rate: 1 } },
+        { name: 'Chipmunk Harmony (+7 st)', values: { pitch: 7, formant: 7, mix: 1, m1Src: 0, m1Dest: 0, m1Amt: 0, m1Rate: 1, m2Src: 0, m2Dest: 1, m2Amt: 0, m2Rate: 1 } },
+        { name: 'Rage Ad-Lib Drop', values: { pitch: 0, formant: 0, mix: 1, m1Src: 3, m1Dest: 0, m1Amt: -12, m1Rate: 2.5, m2Src: 3, m2Dest: 1, m2Amt: -4, m2Rate: 2 } },
+        { name: 'Vibrato Drip', values: { pitch: 0, formant: 0, mix: 1, m1Src: 1, m1Dest: 0, m1Amt: 3, m1Rate: 5.6, m2Src: 2, m2Dest: 1, m2Amt: 1, m2Rate: 0.3 } },
+        { name: 'Robot Envelope', values: { pitch: -12, formant: 3, mix: 1, m1Src: 3, m1Dest: 0, m1Amt: 12, m1Rate: 2, m2Src: 0, m2Dest: 1, m2Amt: 0, m2Rate: 1 } },
+      ],
     });
     const root = plate.root;
     const body = plate.body;
@@ -454,6 +465,9 @@ export default class PocketProdPitchBendVoxPlugin extends WebAudioModule {
         variant: 'pill',
         columns: 2,
         ariaLabel: `Mod ${n} source`,
+        node,
+        paramId: `m${n}Src`,
+        defaultIndex: Math.round(infos.get(`m${n}Src`)?.defaultValue ?? 0),
         onChange: (index) => {
           curSrc[i] = index;
           send(`m${n}Src`, index);
@@ -465,6 +479,9 @@ export default class PocketProdPitchBendVoxPlugin extends WebAudioModule {
         variant: 'pill',
         columns: 2,
         ariaLabel: `Mod ${n} destination`,
+        node,
+        paramId: `m${n}Dest`,
+        defaultIndex: Math.round(infos.get(`m${n}Dest`)?.defaultValue ?? 0),
         onChange: (index) => {
           curDest[i] = index;
           send(`m${n}Dest`, index);
